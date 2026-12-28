@@ -90,6 +90,26 @@ int main() try {
     CHECK(rejects({1.,{},{},{}}));
     g.shapes[0].lineageId = g.shapes[1].lineageId;
     CHECK(rejects(g));
+    std::vector<Stem> stems{{"tree",0,0,0,0}};
+    for (int i=-4; i<=4; ++i)
+        stems.push_back({"source-"+std::to_string(i),i+.25,.05,.4,.2});
+    const auto shoots = spread(stems,10,128);
+    CHECK(shoots.size()>5);
+    const auto few = spread(stems,10,5);
+    std::reverse(stems.begin(),stems.end());
+    const auto again = spread(stems,10,128);
+    CHECK(again.size()==shoots.size());
+    for (std::size_t i=0;i<shoots.size();++i) {
+        const auto& s = shoots[i];
+        CHECK(s.id==again[i].id && s.eastM==again[i].eastM && s.northM==again[i].northM);
+        CHECK(s.parent+again[i].parent==stems.size()-1 && s.parent!=0);
+        CHECK(s.heightM>0 && s.heightM<.4 && std::abs(s.eastM)<=5 && std::abs(s.northM)<=5);
+        if (i<5) CHECK(few.at(i).id==s.id);
+        for (const auto& p:stems) CHECK(std::hypot(p.eastM-s.eastM,p.northM-s.northM)>=.18);
+        for (std::size_t j=0;j<i;++j) CHECK(std::hypot(shoots[j].eastM-s.eastM,shoots[j].northM-s.northM)>=.18);
+    }
+    for (auto& s:stems) s.fraction=0;
+    CHECK(spread(stems,10,100).empty());
     return 0;
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

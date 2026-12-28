@@ -179,6 +179,19 @@ the axes and maps roots onto its surface.
   An unresolved or inconsistent count raises `std::invalid_argument`.
   The host still needs to check ground contact and local inundation.
 
+To fill some of the gaps between clumps, pass all the primary stems of
+one square patch to `life::spread(stems, widthM, limit)`. Give each tuft
+its chosen height and local lineage fraction. Give other stems zero
+fraction so they reserve space. Use the same metric origin for every cell.
+
+Each eligible stem has eight deterministic trials within 0.65–1.65 m
+of its centre. Local cover controls density. The probability and height
+fall towards the edge. One priority order resolves the 18 cm spacing
+check across cell boundaries, then the budget takes a prefix. Each shoot
+carries a stable ID and an index into the input stems for its lineage.
+This illustrative model stops after one generation. The host checks
+surface support at the shoot's own location.
+
 The [placement checks](tests/placement.cpp) cover density, reordering,
 crowding and independent limits on the two layers.
 

@@ -16,4 +16,18 @@ struct Placement {
 std::vector<Placement> place(const GrowthReport& growth, const std::string& cellId,
                              double widthM, int canopyLimit, int groundLimit);
 
+// Supply all primary stems in one local metric frame, including those
+// of neighbouring cells. Only viable tufts with positive cover spread.
+struct Stem {
+    std::string id;
+    double eastM, northM;
+    double tuftHeightM, fraction; // zero for obstacles
+};
+struct Shoot {
+    std::string id;
+    std::size_t parent;
+    double eastM, northM, heightM, turnDeg;
+};
+std::vector<Shoot> spread(const std::vector<Stem>& stems, double widthM, std::size_t limit);
+
 } // namespace life

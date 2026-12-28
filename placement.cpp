@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
 #include <numbers>
 #include <queue>
 #include <stdexcept>
@@ -88,6 +89,66 @@ std::vector<Placement> place(const GrowthReport& growth, const std::string& cell
         if (!left[layer]) continue;
         --left[layer];
         out.push_back({"growth-1-" + std::to_string(key),current.shape,east,north,360*unit(graph::mixed(key+3))});
+    }
+    return out;
+}
+
+std::vector<Shoot> spread(const std::vector<Stem>& stems, double widthM, std::size_t limit) {
+    if (!(widthM > 0 && widthM <= 1e6))
+        throw std::invalid_argument("Supply a bounded local patch in metres");
+    constexpr double gap = .18;
+    const double half = .5 * widthM;
+    const auto inside = [half](double v) { return -half <= v && v < half; };
+    const auto bin = [](double v) { return int(std::floor(v / gap)); };
+    using Point = std::array<double,2>;
+    std::map<std::pair<int,int>,std::vector<Point>> occupied;
+    std::unordered_set<std::string_view> ids;
+    struct Candidate { std::uint64_t order; Shoot shoot; };
+    std::vector<Candidate> trials;
+    for (std::size_t i=0; i<stems.size(); ++i) {
+        const auto& stem = stems[i];
+        if (stem.id.empty() || !ids.insert(stem.id).second || !inside(stem.eastM) || !inside(stem.northM)
+            || !(stem.fraction >= 0 && stem.fraction <= 1) || !std::isfinite(stem.tuftHeightM)
+            || stem.tuftHeightM < 0 || (stem.fraction > 0 && !stem.tuftHeightM))
+            throw std::invalid_argument("Invalid stem, position or tuft growth");
+        occupied[{bin(stem.eastM),bin(stem.northM)}].push_back({stem.eastM,stem.northM});
+        if (!stem.fraction) continue;
+        const auto seed = graph::keyed(graph::keyed(1,"life.spread"),stem.id);
+        // Illustrative dispersal kernel. Uniform area trials attenuate
+        // towards the margin. Local lineage cover controls recruitment.
+        const double reach = std::clamp(4 * stem.tuftHeightM, .65, 1.65);
+        const double density = std::min(1.,std::sqrt(8 * stem.fraction));
+        for (int slot=0; slot<8; ++slot) {
+            const auto key = graph::mixed(seed+slot);
+            auto draw = [key](int j) { return unit(graph::mixed(key+j)); };
+            const double r = std::sqrt(draw(1));
+            if (draw(2) >= density*(1-r)) continue;
+            const double angle = 2*std::numbers::pi*draw(3);
+            const double x = stem.eastM + r*reach*std::cos(angle);
+            const double z = stem.northM + r*reach*std::sin(angle);
+            if (!inside(x) || !inside(z)) continue;
+            const double h = stem.tuftHeightM * (.58+.36*draw(4)) * (1-.28*r);
+            trials.push_back({key,{"shoot-1-"+std::to_string(key),i,x,z,h,360*draw(5)}});
+        }
+    }
+    // A fixed priority gives the same winners across cell boundaries,
+    // regardless of traversal order. A lower limit takes a prefix.
+    std::sort(trials.begin(),trials.end(),[](const auto& a,const auto& b) { return a.order < b.order; });
+    std::vector<Shoot> out;
+    for (auto& candidate : trials) {
+        if (out.size() == limit) break;
+        const double x = candidate.shoot.eastM, z = candidate.shoot.northM;
+        const int a = bin(x), b = bin(z);
+        bool crowded = false;
+        for (int i=a-1; i<=a+1 && !crowded; ++i) for (int j=b-1; j<=b+1; ++j) {
+            const auto it = occupied.find({i,j});
+            if (it == occupied.end()) continue;
+            for (const auto& p : it->second)
+                if ((p[0]-x)*(p[0]-x)+(p[1]-z)*(p[1]-z) < gap*gap) crowded = true;
+        }
+        if (crowded) continue;
+        occupied[{a,b}].push_back({x,z});
+        out.push_back(std::move(candidate.shoot));
     }
     return out;
 }
