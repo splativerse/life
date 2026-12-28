@@ -46,7 +46,8 @@ void spike(Geometry& g, double x, double z, double top, double bearing, double l
 
 Geometry tuftGeometry(const std::string& lineageId, bool dense, bool tall) {
     if (lineageId.empty()) throw std::invalid_argument("A tuft needs a stable lineage ID");
-    const auto key = graph::keyed(graph::keyed(morphologyRevision,"life.tuft"),lineageId);
+    // Keep revision 1 tufts stable as new forms join the palette.
+    const auto key = graph::keyed(graph::keyed(1,"life.tuft"),lineageId);
     // Habit is shared across the four prototypes. Only the fan count
     // changes with density. Leaf inclination is measured from vertical.
     const double arch = .25+1.45*sample(key,0);
@@ -97,12 +98,40 @@ Geometry tuftGeometry(const std::string& lineageId, bool dense, bool tall) {
     }
     return g;
 }
+namespace {
+template<Form form> Geometry wood(const std::string& id,unsigned variant) {
+    return woodyGeometry(id,form,variant);
+}
+
+std::optional<Prototype> prototype(const std::string& id,Form form,unsigned variant) {
+    switch (form) {
+    case Form::Tuft:
+        return Prototype{id,variant,[](const std::string& lineage,unsigned v) {
+            return tuftGeometry(lineage,v & 1,v & 2);
+        },true,.6f};
+    case Form::Pole: return Prototype{id,variant,wood<Form::Pole>,false,0};
+    case Form::Branching: return Prototype{id,variant,wood<Form::Branching>,false,0};
+    case Form::Compact: return Prototype{id,variant,wood<Form::Compact>,false,0};
+    }
+    return std::nullopt;
+}
+}
+
 std::optional<Prototype> prototypeOf(const Entity& e) {
-    if (e.form != Form::Tuft) return std::nullopt;
-    const unsigned variant = unsigned(e.dense) + 2u * (e.heightM > .46);
-    return Prototype{e.lineageId,variant,[](const std::string& lineage,unsigned v) {
-        return tuftGeometry(lineage,v & 1,v & 2);
-    },true,.6f};
+    if (e.form==Form::Tuft)
+        return prototype(e.lineageId,e.form,unsigned(e.dense) + 2u * (e.heightM > .46));
+    // Stable individual habit. Keep the smallest supported saplings on
+    // the short prototype, and mature plants on a taller base.
+    const auto draw=graph::keyed(2,e.id);
+    const unsigned variant=e.heightM<.26 ? 0 : e.heightM>24. ? 1+draw%2 : draw%3;
+    return prototype(e.lineageId,e.form,variant);
+}
+
+std::vector<Prototype> prototypesOf(const Lineage& l) {
+    std::vector<Prototype> out;
+    for (unsigned v=0; v<(l.form==Form::Tuft ? 4u : 3u); ++v)
+        if (const auto p=prototype(l.id,l.form,v)) out.push_back(*p);
+    return out;
 }
 
 } // namespace life

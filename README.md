@@ -275,7 +275,7 @@ kind gives `Unsupported`. A new sample needs its own resolved snapshot
 and registry. The [population checks](tests/entity.cpp) exercise these
 cases with two rooms in an authored habitat.
 
-## Generate a rooted tuft
+## Generate a rooted plant
 
 The [morphology API](include/life/morphology.h) in `life_community`
 selects a reusable mesh from an entity's attributes. For example,
@@ -290,9 +290,15 @@ if (auto p = life::prototypeOf(patch->entities().front())) {
 }
 ```
 
-Cache by lineage ID, variant and `life::morphologyRevision`. The first
-implementation supports tufts and returns an empty optional for other
-growth forms. To inspect a tuft directly, call
+Cache by lineage ID, variant and `life::morphologyRevision`. Enumerate the
+available shapes with `life::prototypesOf(lineage)` when preparing a shared
+library. Reserve `prototypeOf(entity)` for deciding which shape to use
+after placement. Revision 2 keeps the original tuft geometry and adds
+three woody forms. The generated pool has 24 tuft and 18 woody prototypes.
+
+### Tufts
+
+To inspect a tuft directly, call
 `life::tuftGeometry(lineageId, dense, tall)`. An empty ID raises
 `std::invalid_argument`. At revision 1 each lineage
 has its own blade width, curvature, colour mix and flowering frequency.
@@ -309,10 +315,39 @@ Treat ribbons as two-sided. Each triangle uses zero-based vertex indices
 and its material indexes the linear RGB palette. The [mesh checks](tests/morphology.cpp)
 cover repeatability, density, bounds, face area and palette indexing.
 
+### Woody forms
+
+For a supported stage, scale the whole mesh around its root by
+`entity.heightM / mesh.heightM`. The root ID selects a repeatable branch
+pattern from the lineage's three variants. One has a 12 m reference
+height and the other two have 26 m reference heights. These are units
+for scaling. The site's hydraulic and mechanical checks determine the
+height of the actual plant. Scaling preserves the form ratios from
+`exampleGrowthScenario()`.
+
+| Form | Stem radius / height | Crown radius / height | Architecture |
+| --- | ---: | ---: | --- |
+| Pole | 0.010 | 0.055 | High crown with whorls of short limbs and sparse lower sprays |
+| Compact | 0.018 | 0.25 | Broad, rounded crown with spreading branches |
+| Branching | 0.012 | 0.16 | Forks that rise from a central leader |
+
+The lower stem stays axial for contact. Its base flares below the
+surface. The upper leader leans with its attached branches. Each
+lineage varies the crown taper, spread, leaf proportions and pigment.
+The geometry carries per-material `translucency` alongside linear RGB.
+Use the prototype default when the vector is empty. Bark is opaque.
+
+The [woody generator](woody.cpp) uses the crown lever ratio to distribute
+branches and an illustrative plan-area budget for leaf sprays. A pair
+of triangles represents a small spray. The growth screen uses a bulk
+load estimate. It does not integrate drag over the realized triangles
+or solve branch junctions and motion. A custom growth scenario with
+different proportions would need corresponding geometry.
+
 ## Model limits
 
 Pool revision 1 uses twelve potential lineages with inherited environmental preferences, growth form and potential height. A continuous 25 km field approximates regional prevalence and dispersal limits. Finer patches at 8 m for herbs and 64 m for trees modulate abundance. Large footprints attenuate these variations toward their mean using the larger of the footprint diameter and filter width. This is an approximation, with no explicit dispersal history or integration over heterogeneous terrain. Fitness combines temperature and moisture tolerance with saturating light response. Relative weights divide available rooting area within each layer, leaving some bare ground.
 
-A placed root is a candidate for a screened growth stage. Life supplies tuft geometry. The host maps it onto the surface and the renderer handles lighting. Compare a new stand against the previous distribution, silhouettes, shadows, local lighting and tracing cost at the same seed, time and location.
+A placed root is a candidate for a screened growth stage. Life supplies the rooted geometry. The host maps it onto the surface and the renderer handles lighting. Compare a new stand against the previous distribution, silhouettes, shadows, local lighting and tracing cost at the same seed, time and location.
 
 [Life at a sampled site](SURFACE-LIFE.md) describes the wider design. Keep later modules independent. A [Structures](https://github.com/splativerse/structures) generator requiring builders needs evidence of builders, even at a densely forested site.
