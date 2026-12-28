@@ -1,0 +1,61 @@
+# Life at a sampled site
+
+Proposed module contracts · 28 December 2026 · [Integration tree](https://github.com/splativerse/splativerse/issues/10)
+
+This is a design for the first migration. Variations of water-dependent, carbon-based life are in scope. Other chemistries have no implementation or occurrence rules in this iteration.
+
+## Two questions at every site
+
+1. What could the local environment support?
+2. Which organisms, if any, are established here in this realization?
+
+A liquid coast can be lifeless. A world with a biosphere can have barren sites. A missing Life module leaves biological occupancy unknown. An explicit sterile world has zero occupancy. Neither situation should block mineral or ice detail.
+
+```mermaid
+flowchart TD
+    E[Site conditions from a body or habitat] --> G[Resolved graph sample]
+    B[Biogeography and established populations] --> G
+    G --> L[Optional Life modules]
+    G --> A[Independent substrate and weathering modules]
+    L --> P[Local populations and contributions]
+    A --> P
+    P --> I[Navigator and reports]
+    P --> D[Registered render adapter]
+    D --> R[Ray geometry, splats and filtered cover]
+```
+
+Keep the sample identity, frame, coordinates, epoch, footprint, resolution, units, validity, uncertainty and sources with every result. Where a result is unknown, explain which measurement would resolve it. Required capabilities fail at registration if absent. Measurements can still be unavailable at individual sites.
+
+## Select modules independently
+
+Record a known taxon only when supplied. Describe ecological function, mode of attachment, growth form, development stage and physiology separately. A generated analogue can have a functional description without an invented Earth ancestry.
+
+| Candidate provider | Local requirements | First observable output |
+| --- | --- | --- |
+| Aquatic phototrophs | Liquid medium, light at depth and nutrient availability | Suspended concentration or an attached mat with a support surface |
+| Lichen symbioses | Suitable substrate, wetting cycles and light | Patch coverage and margins |
+| Bryophytes | Surface moisture, exposure and substrate | Moss cushions or mats with rhizoids |
+| Vascular herbs | Accessible water, light and rooting volume | Clumps with individual blades and interspersed shoots |
+| Woody and other tall vascular forms | Hydraulic transport, load-bearing tissue and anchorage | Single axes, sparse crowns or branching canopies |
+
+These groupings describe candidate modules. An [algal plankton population](https://oceanservice.noaa.gov/facts/phyto.html) can drift. A [lichen](https://www.anbg.gov.au/lichen/what-is-lichen.html) includes a fungus and a photosynthetic partner. [Mosses](https://anbg.gov.au/bryophyte/what-is-moss.html) need no tree root or xylem contract.
+
+Use existing biome and cover patterns as initial spatial priors. Inspect the same seed and site before moving placement out of the [legacy terrain implementation](https://github.com/splativerse/ray/blob/081cce49/src/parametric/land/planet.cpp#L848-L965). Keep the [coastal vegetation preview](https://github.com/splativerse/bodies/blob/68b38a6/looks/looks.cpp#L660-L668) identified as a substitute. Avoid deriving occupancy from ground color, ocean fraction or camera distance.
+
+## A first hydraulic and mechanical envelope
+
+For each proposed tall form, evaluate a range of heights and branch layouts under the same environmental sample. Use an explicit set of model assumptions and bounds. These estimates screen plausible forms and do not predict evolution.
+
+- Require available water potential difference in Pa to cover both lifting and flow losses. Estimate demand as `liquid density × effective gravity × vertical rise + flow × hydraulic resistance`. Use kg/m³, m/s², m, m³/s and Pa·s/m³ respectively. Use a consistent potential convention so gravity is counted once. Resistance depends on path length and conduit properties. Include a hydraulic safety margin. [Koch et al.](https://www.nature.com/articles/nature02417) give a terrestrial comparison for coast redwoods.
+- Estimate crown load with [aerodynamic drag](https://www.nasa.gov/aeronautics/aeronautics-stem/bga/drag-equation/), `0.5 × gas density × relative wind speed² × drag coefficient × projected area`. Sum bending moments using each load's lever arm. Compare with the stem and anchorage limits. Keep steady wind and design gusts distinct.
+- Lower gravity reduces the lift term. Higher pressure alone provides no automatic height bonus. Use the resolved gas density, moisture and temperature. At equal wind speed and shape, denser gas increases drag. Compare a thick stem with short limbs against a broad crown. Report which constraint binds, or what data is missing.
+
+Allow development to change branching onset, internode length, crown width and leaf distribution. Compare a sequoia-like crown with a tall pole that branches late, inspired by [Carboniferous lycopsids](https://nmgs.nmt.edu/publications/guidebooks/downloads/60/60_p0235_p0242.pdf). A change of life stage at a later epoch preserves individual identity. A change in viewing distance preserves both identity and stage.
+
+## Ground contributions and controls
+
+A clump can supply actual blade locations. A stand can contribute a litter distribution. Separate living shoots from dead cover. Use bounded source contributions and stable site identities across adjacent tiles. Apply clearing masks and reconcile overlaps once. The same rendering interface can consume a distribution of gravel from an independent geological provider. Ice blocks, chips and grains must work with Life entirely absent.
+
+Ray selects representation by projected error and budget. The physical sample remains queryable when geometry is aggregated. Preserve solid contact and local ray interactions independently of the visible representation. See [surface detail acceptance](https://github.com/splativerse/splativerse/issues/40).
+
+First compare a generated coast with the same site explicitly sterile. Then substitute a habitat frame without Bodies, remove Life entirely from an icy scene and compare with a mineral surface. Repeat a walk through a clearing, change the lens and drop a light. Compare the provider evidence, applied inputs, shadows, visible detail and loading cost.

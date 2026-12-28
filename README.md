@@ -17,3 +17,7 @@ An unavailable water measurement and a measured dry site have different meanings
 Modules in this repository can register independently. A world can have vegetation without animals or builders. A [Structures](https://github.com/splativerse/structures) generator that needs evidence of builders must ask for that specific property. The presence of trees alone tells it nothing about who could have built a settlement.
 
 See the [integration roadmap](https://github.com/splativerse/splativerse/blob/main/docs/reference/integration-roadmap.md) for the example profiles.
+
+## Proposed surface modules
+
+[Life at a sampled site](SURFACE-LIFE.md) describes the first water-dependent modules, how habitat suitability differs from occupancy, and how to test plant form against transport and wind loads.
