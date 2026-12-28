@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <numbers>
 #include <set>
 #include <stdexcept>
@@ -121,6 +122,29 @@ int main() try {
         lush += b.dense;
     }
     CHECK(lush > sparse);
+    // One threshold per candidate in either generation. No traversal
+    // order, budget or parent position enters this decision.
+    CHECK(tuftEstablishmentRevision == 1);
+    CHECK(!establishTuft(.28,"growth-1-42") && establishTuft(.29,"growth-1-42"));
+    CHECK(!establishTuft(.48,"shoot-1-42") && establishTuft(.49,"shoot-1-42"));
+    auto checkTuft = [](const std::string& id) {
+        CHECK(!establishTuft(0,id) && !establishTuft(.18,id));
+        CHECK(establishTuft(.5,id) && establishTuft(1,id));
+        const bool mid = establishTuft(.34,id);
+        CHECK(!establishTuft(.26,id) || mid);
+        CHECK(!mid || establishTuft(.42,id));
+        CHECK(establishTuft(.34,id) == mid);
+    };
+    for (const auto& r : roots) if (g.shapes[r.shape].form == Form::Tuft) checkTuft(r.id);
+    for (const auto& s : shoots) checkTuft(s.id);
+    auto invalidTuft = [](double fraction, const std::string& id) {
+        try { establishTuft(fraction,id); }
+        catch (const std::invalid_argument&) { return true; }
+        return false;
+    };
+    CHECK(invalidTuft(-.01,"a") && invalidTuft(1.01,"a") && invalidTuft(.5,""));
+    CHECK(invalidTuft(std::numeric_limits<double>::quiet_NaN(),"a"));
+    CHECK(invalidTuft(std::numeric_limits<double>::infinity(),"a"));
     for (auto& s:stems) s.fraction=0;
     CHECK(spread(stems,10,100).empty());
     return 0;

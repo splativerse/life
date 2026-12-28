@@ -16,6 +16,11 @@ struct Placement {
 std::vector<Placement> place(const GrowthReport& growth, const std::string& cellId,
                              double widthM, int canopyLimit, int groundLimit);
 
+// Optional screen for a primary tuft or shoot. Sample the local area
+// fraction of penetrable fine soil at that candidate's own position.
+inline constexpr int tuftEstablishmentRevision = 1;
+bool establishTuft(double fineFraction, const std::string& candidateId);
+
 // Supply all primary stems in one local metric frame, including those
 // of neighbouring cells. Only viable tufts with positive cover spread.
 struct Stem {

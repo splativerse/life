@@ -93,6 +93,16 @@ std::vector<Placement> place(const GrowthReport& growth, const std::string& cell
     return out;
 }
 
+bool establishTuft(double fineFraction, const std::string& candidateId) {
+    if (candidateId.empty() || !(fineFraction >= 0 && fineFraction <= 1))
+        throw std::invalid_argument("Tuft establishment requires a candidate ID and a fine soil fraction in [0, 1]");
+    // Illustrative thresholds. Holding the candidate draw fixed makes
+    // establishment monotone as penetrable ground becomes more abundant.
+    constexpr double minimum = .18, sufficient = .50;
+    const auto seed = graph::keyed(tuftEstablishmentRevision,"life.establishTuft");
+    return unit(graph::keyed(seed,candidateId)) < (fineFraction-minimum)/(sufficient-minimum);
+}
+
 std::vector<Shoot> spread(const std::vector<Stem>& stems, double widthM, std::size_t limit) {
     if (!(widthM > 0 && widthM <= 1e6))
         throw std::invalid_argument("Supply a bounded local patch in metres");

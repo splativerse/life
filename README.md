@@ -179,6 +179,20 @@ the axes and maps roots onto its surface.
   An unresolved or inconsistent count raises `std::invalid_argument`.
   The host still needs to check ground contact and local inundation.
 
+When a local substrate sample is available, call
+`life::establishTuft(fineFraction, candidateId)` on each primary tuft
+before including it in the spreading population. Repeat for each new
+shoot using its own ID and a fresh sample at its own root. The fraction
+is the share of the local surface occupied by penetrable fine soil.
+Keep unavailable observations distinct from a known zero. The function
+requires a nonempty ID and a finite fraction in [0, 1].
+
+Tuft establishment revision 1 rejects candidates at or below 18% and
+accepts all at or above 50%. Between those illustrative bounds the
+probability rises linearly. A stable draw per ID lets a candidate keep
+its place when the substrate improves. This optional screen leaves the
+pool, candidate IDs and transforms unchanged.
+
 To fill some of the gaps between clumps, pass all the primary stems of
 one square patch to `life::spread(stems, widthM, limit)`. Give each tuft
 its chosen height and local lineage fraction. Give other stems zero
@@ -210,7 +224,7 @@ stature independently. Heights between a shoot and its passing ceiling
 are interpolated estimates. The growth solver tests discrete stages.
 
 The [placement checks](tests/placement.cpp) cover density, reordering,
-crowding and independent limits on the two layers.
+tuft establishment, crowding and independent limits on the two layers.
 
 ## Model limits
 
