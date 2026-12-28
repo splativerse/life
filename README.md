@@ -81,7 +81,9 @@ Provide the source and the following fields on the same physical footprint. Use 
 | `rooting` | Fraction of the footprint with substrate that roots can penetrate |
 | `resolutionM` | Physical width of the supplied environmental filter in metres, if known |
 
-Supply measured or modeled environmental fields directly. Display colors and climate class names cannot establish any of these values. Cover records the coarsest known filter width among the request, site and individual inputs. The footprint radius stays independent. Supply actual input support when known. Numerical uncertainty remains unspecified because the model is uncalibrated.
+Supply measured or modeled environmental fields directly. Display colors and climate class names cannot establish any of these values. Supply the physical support and uncertainty of each input when known. The community retains those observations. `cover.resolutionM` reports the coarsest known filter width across the request and its inputs. Cover uncertainty remains unspecified because the model is uncalibrated.
+
+Cover and dominance revision 2 filter the population fields independently. `Community::patchWidthM()` uses the larger of the requested filter width and footprint diameter. For example, two 8 m patches can have different modeled cover within one 1,100 km temperature band. Both report the coarse environmental support and assume uniform conditions below it. Increasing the requested width smooths the patches. The pool and occurrence revisions stay unchanged.
 
 ## Check a vascular growth stage
 
@@ -93,7 +95,7 @@ An available result includes the remaining hydraulic budget in Pa, stem and anch
 
 ## Model limits
 
-Revision 1 uses twelve potential lineages with inherited environmental preferences, growth form and potential height. A continuous 25 km field approximates regional prevalence and dispersal limits. Finer patches at 8 m for herbs and 64 m for trees modulate abundance. Large footprints attenuate these variations toward their mean using the larger of the footprint diameter and filter width. This is an approximation, with no explicit dispersal history or integration over heterogeneous terrain. Fitness combines temperature and moisture tolerance with saturating light response. Relative weights divide available rooting area within each layer, leaving some bare ground.
+Pool revision 1 uses twelve potential lineages with inherited environmental preferences, growth form and potential height. A continuous 25 km field approximates regional prevalence and dispersal limits. Finer patches at 8 m for herbs and 64 m for trees modulate abundance. Large footprints attenuate these variations toward their mean using the larger of the footprint diameter and filter width. This is an approximation, with no explicit dispersal history or integration over heterogeneous terrain. Fitness combines temperature and moisture tolerance with saturating light response. Relative weights divide available rooting area within each layer, leaving some bare ground.
 
 This increment describes communities. It does not place individuals, replace Ray's existing vegetation, or use a maximum lineage height as a prediction of achieved height. Before migrating the existing stands, compare distribution, silhouettes, shadows, local lighting and tracing cost at the same seed, time and location.
 

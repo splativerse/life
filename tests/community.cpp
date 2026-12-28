@@ -76,11 +76,29 @@ int main() try {
     other.radius = 32;
     auto broad = sample(pool,other,habitat);
     CHECK(!same(a,broad) && broad.cover.resolutionM == 2.);
-    auto coarse = habitat;
-    coarse.lightWm2.resolutionM = 64;
-    auto filtered = sample(pool,point,coarse);
+    auto wide = point;
+    wide.resolutionM = 64.;
+    const auto filtered = sample(pool,wide,habitat);
     CHECK(same(broad,filtered) && filtered.cover.resolutionM == 64.);
-    CHECK(filtered.point.radius == 4. && filtered.site.lightWm2.resolutionM == 64.);
+    CHECK(filtered.patchWidthM() == 64. && filtered.point.radius == 4.);
+
+    // One 10-degree climate band, two contacts 8 m apart. Input support
+    // remains coarse while modeled variation follows the requested disk.
+    auto coarse = habitat;
+    coarse.resolutionM = 64.;
+    coarse.temperatureK.resolutionM = 1'100'000.;
+    coarse.temperatureK.uncertainty = 3.;
+    const auto local = sample(pool,point,coarse);
+    CHECK(same(a,local) && local.patchWidthM() == 8.);
+    CHECK(local.cover.resolutionM == 1'100'000. && !local.cover.uncertainty);
+    CHECK(local.site.temperatureK.uncertainty == 3. && local.site.resolutionM == 64.);
+    CHECK(local.cover.validity.find("assumed uniform") != std::string::npos);
+    auto nearby = point;
+    nearby.metres[0] = 8;
+    const auto adjacent = sample(pool,nearby,coarse);
+    CHECK(same(adjacent,sample(pool,nearby,habitat)));
+    CHECK(std::abs(adjacent.cover.value.list[0] - local.cover.value.list[0]) > .01);
+    CHECK(same(filtered,sample(pool,wide,coarse)));
 
     Site s;
     CHECK(sample(pool,point,s).cover.status == Status::Unknown);
@@ -112,6 +130,9 @@ int main() try {
     auto source = [&](auto&,auto&) {++pools; return std::make_shared<Pool>(pool);};
     auto conditions = [&](graph::Sample& r,auto&) {++samples; CHECK(r.point.radius == 4); return habitat;};
     registerCommunity(registry,1,source,conditions);
+    CHECK(registry.find("life.pool")->revision == "1");
+    for (auto name : {"life.cover","life.ground-dominant","life.canopy-dominant"})
+        CHECK(registry.find(name)->revision == "2");
     graph::Sample request(graph,registry,point);
     CHECK(request.get(m.root,"life.ground-dominant").text == a.members[0].lineage.id);
     CHECK(request.get(m.root,"life.canopy-dominant").text == a.members[1].lineage.id);

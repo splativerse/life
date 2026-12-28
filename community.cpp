@@ -73,6 +73,10 @@ Pool Pool::generate(const std::string& worldId, const std::string& revision, std
     return pool;
 }
 
+double Community::patchWidthM() const {
+    return std::max(point.resolutionM.value_or(0.), 2*point.radius);
+}
+
 Community sample(const Pool& pool, const graph::Point& point, const Site& site) {
     detail::validatePoint(point);
     std::optional<double> resolution = point.resolutionM;
@@ -121,7 +125,11 @@ Community sample(const Pool& pool, const graph::Point& point, const Site& site) 
     }
     out.cover.resolutionM = resolution;
     out.cover.validity = site.source + ". Seasonal terrestrial cover estimate. Uncertainty uncalibrated.";
-    const double width = std::max(resolution.value_or(0.), 2*point.radius);
+    // Coarse climate limits what we know about the site. The independent
+    // population field still varies inside a climate band.
+    const double width = out.patchWidthM();
+    if (resolution && *resolution > width)
+        out.cover.validity += " Environmental conditions assumed uniform across finer modeled patches.";
     const double light = site.lightWm2.value.number, water = site.moisture.value.number;
     const double roots = site.rooting.value.number;
     if (!light || !water || !roots) {
@@ -184,7 +192,7 @@ void registerCommunity(graph::Providers& providers, graph::Kinds kinds, PoolAt p
             auto result = community->cover;
             if (result.value.is()) result.value.whole = std::move(community);
             return result;
-        }, true,true,"1","Seasonal projected cover by stratum [ground, canopy]"});
+        }, true,true,"2","Seasonal projected cover by stratum [ground, canopy]"});
     for (const Stratum layer : {Stratum::Ground, Stratum::Canopy}) {
         const std::string name = nameOf(layer);
         providers.add({"life." + name + "-dominant", "", kinds,
@@ -201,7 +209,7 @@ void registerCommunity(graph::Providers& providers, graph::Kinds kinds, PoolAt p
                 result.status = Status::Inapplicable;
                 result.value = graph::Value::nothing(std::string("No cover in ") + nameOf(layer));
                 return result;
-            }, true,true,"1","Most abundant lineage by projected " + name + " cover"});
+            }, true,true,"2","Most abundant lineage by projected " + name + " cover"});
     }
 }
 

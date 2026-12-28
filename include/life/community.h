@@ -53,6 +53,9 @@ struct Community {
     std::vector<Member> members; // descending cover, then lineage identity
     std::vector<std::string> exclusions;
     Site site; // supplied conditions, provenance and individual validity
+
+    // Population filter only. Cover retains the coarsest reported input support.
+    double patchWidthM() const;
 };
 
 // The host resolves ground contact into one stable site frame before querying.
