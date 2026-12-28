@@ -42,6 +42,23 @@ These groupings describe candidate modules. An [algal plankton population](https
 
 Use existing biome and cover patterns as initial spatial priors. Inspect the same seed and site before moving placement out of the [legacy terrain implementation](https://github.com/splativerse/ray/blob/081cce49/src/parametric/land/planet.cpp#L848-L965). Keep the [coastal vegetation preview](https://github.com/splativerse/bodies/blob/68b38a6/looks/looks.cpp#L660-L668) identified as a substitute. Avoid deriving occupancy from ground color, ocean fraction or camera distance.
 
+## Variation belongs to a place
+
+Generate a bounded pool of lineages for each inhabited world. Store the pool identity and generation revision in the graph. Reuse the same lineages wherever conditions allow. A habitat can instead reference a supplied pool. Keep species identity, community composition and individual variation distinct.
+
+| Scope | What varies | What stays recognizable |
+| --- | --- | --- |
+| World | Available lineages, shared ancestry where modeled, inherited trait ranges and growth architectures | The same lineage has one identity across regions |
+| Region | Relative abundance, dispersal barriers and regional absences | Neighboring regions can share species in different proportions |
+| Site | Moisture, substrate, exposure, elevation, competition and patchiness | Adjacent samples resolve the same population across tile edges |
+| Individual | Age, size, branching and orientation within inherited limits | The same plant persists across lens, camera and detail changes |
+
+Consume the underlying Standpoint fields at a declared physical resolution. Map pixels, display colors and category boundaries must never seed a forest. Use continuous fields for transitions where possible. Report coarse or unknown support when only a regional classification is available. Life interprets those environmental observations. Standpoint can display a derived community layer without making climate depend on vegetation.
+
+Filter the available pool by tolerances and reachability. Weight eligible lineages by local fitness and regional prevalence, then sample correlated patches with stable spatial identities. Keep bare ground as an explicit possibility. A dominant species may account for most cover while others occupy gaps, understory or wet margins. Do not force diversity at a genuinely restrictive site. Report fractional cover by stratum so overlapping moss and canopy are not treated as competing for the same area.
+
+**Acceptance** · Follow a transect from exposed rock through woodland to a wet margin. Record dominant and subordinate lineages, abundance by stratum, suitability, exclusions and uncertainty at fixed footprints. Revisit in reverse order and change display resolution. The sampled individuals must match. Compare a second planet with the same regional climate and a different pool. Changing one world's pool must leave the other's identities intact.
+
 ## A first hydraulic and mechanical envelope
 
 For each proposed tall form, evaluate a range of heights and branch layouts under the same environmental sample. Use an explicit set of model assumptions and bounds. These estimates screen plausible forms and do not predict evolution.
