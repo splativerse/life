@@ -55,8 +55,8 @@ struct Community {
     Site site; // supplied conditions, provenance and individual validity
 };
 
-// Coordinates must be stable in the site's own frame. Inputs already describe this
-// footprint. Patch variation is filtered by physical support, independent of pixels.
+// The host resolves ground contact into one stable site frame before querying.
+// Inputs describe this footprint. Patch variation is independent of camera height.
 Community sample(const Pool&, const graph::Point&, const Site&);
 
 using PoolAt = std::function<std::shared_ptr<const Pool>(graph::Sample&, graph::Entry&)>;

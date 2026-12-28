@@ -1,7 +1,10 @@
 #include <life/community.h>
+#include "validation.h"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <string_view>
+#include <unordered_set>
 
 namespace life {
 using graph::Observation, graph::Status;
@@ -71,18 +74,13 @@ Pool Pool::generate(const std::string& worldId, const std::string& revision, std
 }
 
 Community sample(const Pool& pool, const graph::Point& point, const Site& site) {
-    if (point.frame.empty() || point.reality.empty() != point.revision.empty() ||
-        !std::isfinite(point.radius) || point.radius < 0 || !std::isfinite(point.seconds))
-        throw std::invalid_argument("Invalid site identity, footprint or epoch");
-    for (double x : point.metres)
-        if (!std::isfinite(x) || std::abs(x) > 1e15) throw std::invalid_argument("Expected local coordinates in metres");
-    std::optional<double> resolution;
+    detail::validatePoint(point);
+    std::optional<double> resolution = point.resolutionM;
     auto include = [&](std::optional<double> width) {
         if (!width) return;
         if (!std::isfinite(*width) || *width <= 0) throw std::invalid_argument("Expected positive resolution in metres");
         resolution = std::max(resolution.value_or(0.), *width);
     };
-    include(point.resolutionM);
     include(site.resolutionM);
     const auto absent = [&](Status status, const std::string& reason) {
         auto result = Observation::absent(status,reason);
@@ -99,6 +97,17 @@ Community sample(const Pool& pool, const graph::Point& point, const Site& site) 
         return out;
     }
     if (pool.id.empty() || pool.lineages.empty()) return absent(Status::Missing,"No candidate lineages");
+    std::unordered_set<std::string_view> identities;
+    identities.reserve(pool.lineages.size());
+    for (const auto& l : pool.lineages) {
+        if (l.id.empty() || !identities.insert(l.id).second)
+            return absent(Status::Unsupported,"Missing or duplicate lineage ID");
+        if (!std::isfinite(l.temperatureK) || l.temperatureK <= 0 ||
+            !(l.moisture >= 0 && l.moisture <= 1) || !std::isfinite(l.lightHalfWm2) ||
+            l.lightHalfWm2 <= 0 || !std::isfinite(l.potentialHeightM) || l.potentialHeightM <= 0 ||
+            !std::isfinite(l.prevalence) || l.prevalence <= 0)
+            return absent(Status::Unsupported,"Invalid lineage traits");
+    }
     struct Input { const char* name; const Observation& field; bool share; };
     for (const Input& input : {Input{"temperatureK",site.temperatureK,false}, {"moisture",site.moisture,true},
                                {"lightWm2",site.lightWm2,false}, {"rooting",site.rooting,true}}) {
@@ -121,11 +130,6 @@ Community sample(const Pool& pool, const graph::Point& point, const Site& site) 
     }
     auto& totals = out.cover.value.list;
     for (const auto& l : pool.lineages) {
-        if (l.id.empty() || !std::isfinite(l.temperatureK) || l.temperatureK <= 0 ||
-            !(l.moisture >= 0 && l.moisture <= 1) || !std::isfinite(l.lightHalfWm2) ||
-            l.lightHalfWm2 <= 0 || !std::isfinite(l.potentialHeightM) || l.potentialHeightM <= 0 ||
-            !std::isfinite(l.prevalence) || l.prevalence <= 0)
-            return absent(Status::Unsupported,"Invalid lineage traits");
         const bool tall = l.stratum == Stratum::Canopy;
         const double warmth = fraction(1-std::abs(site.temperatureK.value.number-l.temperatureK)/21);
         const double moisture = fraction(1-std::abs(water-l.moisture)/.65);

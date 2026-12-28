@@ -37,8 +37,17 @@ int main() try {
     Pool fixed{"resident",{a.members.front().lineage}};
     const auto resident = sample(fixed,point,habitat);
     CHECK(resident.members.size() == 1 && resident.members[0].lineage.id == fixed.lineages[0].id);
+    fixed.lineages.push_back(fixed.lineages.front());
+    const auto duplicate = sample(fixed,point,habitat);
+    CHECK(duplicate.cover.status == Status::Unsupported && duplicate.members.empty());
+    CHECK(duplicate.cover.value.none.find("duplicate") != std::string::npos);
+    fixed.lineages.pop_back();
     fixed.lineages.front().moisture = 3;
     CHECK(sample(fixed,point,habitat).cover.status == Status::Unsupported);
+    auto invalid = point;
+    invalid.radius = -1;
+    try { sample(pool,invalid,habitat); CHECK(false); }
+    catch (const std::invalid_argument&) {}
 
     // Bare rock, clearing, woodland and wet margin. Revisit in reverse at another epoch.
     auto rock=habitat, clearing=habitat, margin=habitat;

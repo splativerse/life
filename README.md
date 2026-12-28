@@ -27,7 +27,11 @@ const auto pool = life::Pool::generate(worldKey, revision, seed);
 const auto result = life::sample(pool, point, site);
 ```
 
-For graph queries call `life::registerCommunity(providers, kinds, poolAt, siteAt)` with the applicable kind mask and two callbacks on a Latentverse sample and target. Both callbacks are required. A missing pool at an individual site is allowed. Resolve the position into the target's stable local frame first. The sample retains the reality, revision, frame, local metres, epoch seconds, radius and requested spatial resolution. The callbacks share one immutable query and the results are cached only within it.
+For graph queries call `life::registerCommunity(providers, kinds, poolAt, siteAt)` with the applicable kind mask and two callbacks on a Latentverse sample and target. Both callbacks are required. A missing pool at an individual site is allowed. Repeated lineage IDs in a supplied pool make a composition query unsupported.
+
+The host resolves each ground contact into one stable frame shared by all queries for that surface. On a rotating body, use the body-fixed Cartesian position in metres at the actual terrain elevation. In a habitat, use the habitat-local contact position. A change in camera altitude, map projection, tile origin or viewing direction must leave the coordinates for the same contact unchanged. Life uses all three coordinates to sample patch variation.
+
+The sample retains the reality, revision, frame, local metres, epoch seconds, radius and requested spatial resolution. The callbacks share one immutable query and the results are cached only within it. Direct calls to `sample` and `screenGrowth` reject malformed points with `std::invalid_argument`.
 
 | Graph provider | Output |
 | --- | --- |
@@ -51,7 +55,15 @@ Provide the source and the following fields on the same physical footprint. Use 
 
 Supply measured or modeled environmental fields directly. Display colors and climate class names cannot establish any of these values. Cover records the coarsest known filter width among the request, site and individual inputs. The footprint radius stays independent. Supply actual input support when known. Numerical uncertainty remains unspecified because the model is uncalibrated.
 
-### Model limits
+## Check a vascular growth stage
+
+Use [growth.h](include/life/growth.h) to test a proposed plant independently of occupancy. `life::screenGrowth(point, lineage, site, plant)` evaluates one geometry at one height. Its `GrowthSite` supplies effective gravity, gas density, steady relative wind speed, design gust speed and the positive water potential difference available for transport. This last quantity excludes gravitational head. The host supplies it in pascals, separately from the fractional moisture used to estimate cover.
+
+For each proposed stage, supply its liquid density, flow demand, hydraulic path resistance, safety reserve, stem and anchorage limits, and projected load areas. The [worked cases](tests/growth.cpp) compare a pole and a crown. Each area has a drag coefficient and a height above the root. The screen evaluates the [transport and bending equations](SURFACE-LIFE.md#a-first-hydraulic-and-mechanical-envelope), using the larger moment under steady wind or gusts.
+
+An available result includes the remaining hydraulic budget in Pa, stem and anchorage margins in N·m and inherited height margin in metres. A negative margin or zero available water potential fails the screen. Missing or invalid measurements leave the budget absent. This is a static screen, with no simulation of branch flex, development or evolutionary history. The community provider reports potential heights independently. Feeding screened growth stages into individual placement remains future work.
+
+## Model limits
 
 Revision 1 uses twelve potential lineages with inherited environmental preferences, growth form and potential height. A continuous 25 km field approximates regional prevalence and dispersal limits. Finer patches at 8 m for herbs and 64 m for trees modulate abundance. Large footprints attenuate these variations toward their mean using the larger of the footprint diameter and filter width. This is an approximation, with no explicit dispersal history or integration over heterogeneous terrain. Fitness combines temperature and moisture tolerance with saturating light response. Relative weights divide available rooting area within each layer, leaving some bare ground.
 
