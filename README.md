@@ -206,6 +206,13 @@ carries a stable ID and an index into the input stems for its lineage.
 This illustrative model stops after one generation. The host checks
 surface support at the shoot's own location.
 
+When a neighbouring cell uses a rotated basis, first transform the
+stem position into the request axes. Set `Stem::quarterTurns` to the
+number of positive right angles from the stem's own axes to those of
+the request. One turn maps `(x,y)` to `(-y,x)`. This preserves the
+shoot ID and rotates its offset and bearing. Ordinary cells use zero.
+Resolve all contributing stems before taking the requested footprint.
+
 For a denser stand, call `life::stand(shoot, patchId, viableHeightM,
 groundCover)` with the sum of supported tuft fractions at the source and
 the tallest passing stage of this lineage. Use the same patch key and

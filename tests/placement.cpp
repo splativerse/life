@@ -96,6 +96,23 @@ int main() try {
         stems.push_back({"source-"+std::to_string(i),i+.25,.05,.4,.2});
     const auto shoots = spread(stems,10,128);
     CHECK(shoots.size()>5);
+    auto rotated = stems;
+    for (auto& stem : rotated) {
+        const auto x = stem.eastM;
+        stem.eastM = -stem.northM;
+        stem.northM = x;
+        stem.quarterTurns = 1;
+    }
+    const auto across = spread(rotated,10,128);
+    CHECK(across.size()==shoots.size());
+    for (size_t i=0; i<shoots.size(); ++i) {
+        CHECK(across[i].id==shoots[i].id && across[i].parent==shoots[i].parent);
+        CHECK(across[i].eastM==-shoots[i].northM && across[i].northM==shoots[i].eastM);
+        CHECK(across[i].turnDeg==std::fmod(shoots[i].turnDeg+90.,360.));
+    }
+    rotated[0].quarterTurns = 4;
+    try { spread(rotated,10,128); CHECK(false); }
+    catch (const std::invalid_argument&) {}
     const auto few = spread(stems,10,5);
     std::reverse(stems.begin(),stems.end());
     const auto again = spread(stems,10,128);
@@ -122,6 +139,15 @@ int main() try {
         lush += b.dense;
     }
     CHECK(lush > sparse);
+    auto distant = shoots.front();
+    distant.eastM = 1e9;
+    distant.northM = -1e9;
+    const auto edge = stand(distant,"wide",.4,.5);
+    distant.eastM -= 1e-5;
+    CHECK(std::abs(stand(distant,"wide",.4,.5).heightM-edge.heightM)<1e-4);
+    distant.northM -= 1.;
+    try { stand(distant,"wide",.4,.5); CHECK(false); }
+    catch (const std::invalid_argument&) {}
     // One threshold per candidate in either generation. No traversal
     // order, budget or parent position enters this decision.
     CHECK(tuftEstablishmentRevision == 1);

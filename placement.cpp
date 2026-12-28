@@ -119,7 +119,7 @@ std::vector<Shoot> spread(const std::vector<Stem>& stems, double widthM, std::si
         const auto& stem = stems[i];
         if (stem.id.empty() || !ids.insert(stem.id).second || !inside(stem.eastM) || !inside(stem.northM)
             || !(stem.fraction >= 0 && stem.fraction <= 1) || !std::isfinite(stem.tuftHeightM)
-            || stem.tuftHeightM < 0 || (stem.fraction > 0 && !stem.tuftHeightM))
+            || stem.tuftHeightM < 0 || (stem.fraction > 0 && !stem.tuftHeightM) || stem.quarterTurns > 3)
             throw std::invalid_argument("Invalid stem, position or tuft growth");
         occupied[{bin(stem.eastM),bin(stem.northM)}].push_back({stem.eastM,stem.northM});
         if (!stem.fraction) continue;
@@ -134,11 +134,17 @@ std::vector<Shoot> spread(const std::vector<Stem>& stems, double widthM, std::si
             const double r = std::sqrt(draw(1));
             if (draw(2) >= density*(1-r)) continue;
             const double angle = 2*std::numbers::pi*draw(3);
-            const double x = stem.eastM + r*reach*std::cos(angle);
-            const double z = stem.northM + r*reach*std::sin(angle);
+            double dx = r*reach*std::cos(angle), dz = r*reach*std::sin(angle);
+            for (unsigned turn=0; turn<stem.quarterTurns; ++turn) {
+                const double old = dx;
+                dx = -dz;
+                dz = old;
+            }
+            const double x = stem.eastM + dx, z = stem.northM + dz;
             if (!inside(x) || !inside(z)) continue;
             const double h = stem.tuftHeightM * (.58+.36*draw(4)) * (1-.28*r);
-            trials.push_back({key,{"shoot-1-"+std::to_string(key),i,x,z,h,360*draw(5)}});
+            const double turn = 360*draw(5) + 90*stem.quarterTurns;
+            trials.push_back({key,{"shoot-1-"+std::to_string(key),i,x,z,h,turn>=360 ? turn-360 : turn}});
         }
     }
     // A fixed priority gives the same winners across cell boundaries,
@@ -187,7 +193,9 @@ Field field(std::uint64_t seed, double x, double z) {
 } // namespace
 
 Stand stand(const Shoot& shoot, const std::string& patchId, double viableHeightM, double groundCover) {
-    if (shoot.id.empty() || patchId.empty() || !(std::abs(shoot.eastM)<=1e6 && std::abs(shoot.northM)<=1e6)
+    // A stand can share a continuous field across many local spread
+    // windows. At 1e9 m even the rotated fine band fits an int64 lattice.
+    if (shoot.id.empty() || patchId.empty() || !(std::abs(shoot.eastM)<=1e9 && std::abs(shoot.northM)<=1e9)
         || !(groundCover>0 && groundCover<=1) || !std::isfinite(viableHeightM)
         || !(shoot.heightM>0 && shoot.heightM<=viableHeightM))
         throw std::invalid_argument("Stand requires a supported shoot and positive cover");

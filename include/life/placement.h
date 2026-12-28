@@ -27,6 +27,9 @@ struct Stem {
     std::string id;
     double eastM, northM;
     double tuftHeightM, fraction; // zero for obstacles
+    // Rotate the stem's original dispersal axes into this patch. One
+    // quarter turn maps (x,y) to (-y,x). Poses already use patch axes.
+    unsigned quarterTurns = 0;
 };
 struct Shoot {
     std::string id;
