@@ -30,4 +30,12 @@ struct Shoot {
 };
 std::vector<Shoot> spread(const std::vector<Stem>& stems, double widthM, std::size_t limit);
 
+// Stand revision 1. The local frame and pool key must stay fixed as
+// the observer moves. The input height is the tallest supported stage.
+struct Stand {
+    double heightM;
+    bool dense;
+};
+Stand stand(const Shoot& shoot, const std::string& patchId, double viableHeightM, double groundCover);
+
 } // namespace life

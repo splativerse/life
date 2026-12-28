@@ -108,6 +108,19 @@ int main() try {
         for (const auto& p:stems) CHECK(std::hypot(p.eastM-s.eastM,p.northM-s.northM)>=.18);
         for (std::size_t j=0;j<i;++j) CHECK(std::hypot(shoots[j].eastM-s.eastM,shoots[j].northM-s.northM)>=.18);
     }
+    int sparse = 0, lush = 0;
+    for (const auto& shoot : shoots) {
+        const auto a = stand(shoot,"coast",.4,.05), b = stand(shoot,"coast",.4,.85);
+        CHECK(a.heightM == b.heightM && a.heightM >= shoot.heightM && b.heightM <= .4);
+        CHECK(!a.dense || b.dense);
+        CHECK(stand(shoot,"coast",.8,.85).heightM > b.heightM);
+        auto peer = shoot;
+        peer.eastM += 1e-6;
+        CHECK(std::abs(stand(peer,"coast",.4,.05).heightM-a.heightM)<1e-5);
+        sparse += a.dense;
+        lush += b.dense;
+    }
+    CHECK(lush > sparse);
     for (auto& s:stems) s.fraction=0;
     CHECK(spread(stems,10,100).empty());
     return 0;

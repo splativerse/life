@@ -192,6 +192,23 @@ carries a stable ID and an index into the input stems for its lineage.
 This illustrative model stops after one generation. The host checks
 surface support at the shoot's own location.
 
+For a denser stand, call `life::stand(shoot, patchId, viableHeightM,
+groundCover)` with the sum of supported tuft fractions at the source and
+the tallest passing stage of this lineage. Use the same patch key and
+metric origin for all its cells. Revision 1 of the stand pattern leaves
+the shoot ID, position and turn intact. The host can still use the open
+shoot directly.
+
+Two rotated bands of smooth value noise (5 m and 1.25 m) vary maturity
+and the probability of a dense group. The analytic gradient of the
+broad band damps the fine band near transitions. These are illustrative
+spatial scales, inspired by Inigo Quilez's *Value noise derivatives* and
+*fBM*. The gradient describes the stand pattern. Terrain slope and
+site climate require their own observations. Raising cover can promote
+a sparse group without shortening it. Raising the viable height changes
+stature independently. Heights between a shoot and its passing ceiling
+are interpolated estimates. The growth solver tests discrete stages.
+
 The [placement checks](tests/placement.cpp) cover density, reordering,
 crowding and independent limits on the two layers.
 

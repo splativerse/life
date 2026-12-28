@@ -152,4 +152,44 @@ std::vector<Shoot> spread(const std::vector<Stem>& stems, double widthM, std::si
     }
     return out;
 }
+namespace {
+// Quintic value interpolation and its analytic gradient in lattice units.
+// Attenuate the fine band on steep parts of the broad field. The gradient
+// is a property of this population pattern, not measured terrain slope.
+struct Field { double value = 0, dx = 0, dz = 0; };
+Field field(std::uint64_t seed, double x, double z) {
+    const auto ix = std::int64_t(std::floor(x)), iz = std::int64_t(std::floor(z));
+    auto smooth = [](double t) { return t*t*t*(10+t*(6*t-15)); };
+    auto slope = [](double t) { return 30*t*t*(1-t)*(1-t); };
+    x -= ix;
+    z -= iz;
+    const double u = smooth(x), v = smooth(z);
+    Field out;
+    for (int i=0; i<2; ++i) for (int j=0; j<2; ++j) {
+        const double sample = unit(graph::mixed(graph::mixed(seed ^ std::uint64_t(ix+i)) ^ std::uint64_t(iz+j)));
+        const double wx = i ? u : 1-u, wz = j ? v : 1-v;
+        out.value += wx*wz*sample;
+        out.dx += (i ? 1 : -1)*slope(x)*wz*sample;
+        out.dz += (j ? 1 : -1)*slope(z)*wx*sample;
+    }
+    return out;
+}
+} // namespace
+
+Stand stand(const Shoot& shoot, const std::string& patchId, double viableHeightM, double groundCover) {
+    if (shoot.id.empty() || patchId.empty() || !(std::abs(shoot.eastM)<=1e6 && std::abs(shoot.northM)<=1e6)
+        || !(groundCover>0 && groundCover<=1) || !std::isfinite(viableHeightM)
+        || !(shoot.heightM>0 && shoot.heightM<=viableHeightM))
+        throw std::invalid_argument("Stand requires a supported shoot and positive cover");
+    const auto seed = graph::keyed(graph::keyed(1,"life.stand"),patchId);
+    const double x = shoot.eastM, z = shoot.northM;
+    const auto broad = field(seed,x/5,z/5);
+    const auto fine = field(graph::mixed(seed),(.8*x+.6*z)/1.25,(.8*z-.6*x)/1.25);
+    const double edge = broad.dx*broad.dx + broad.dz*broad.dz;
+    const double vigor = std::clamp(broad.value + .44*(fine.value-.5)/(1+3*edge),0.,1.);
+    const double fill = std::clamp(std::sqrt(groundCover) + 1.2*(vigor-.4),0.,1.);
+    const double maturity = .35 + .57*vigor;
+    return {std::lerp(shoot.heightM,viableHeightM,maturity),unit(graph::keyed(seed,shoot.id)) < fill};
+}
+
 } // namespace life
