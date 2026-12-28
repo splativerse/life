@@ -1,4 +1,5 @@
 #include <life/community.h>
+#include <life/placement.h>
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -16,7 +17,51 @@ static bool same(const Community& a, const Community& b) {
     return true;
 }
 
+// An authored room can supply the entire chain without planet properties.
+// Use two climate observations on the same floor and revisit the first.
+static void habitatPlacement() {
+    graph::Module m;
+    m.program = "test";
+    m.root = "station";
+    m.kinds = {{1,"station",{{2,"rooms","room"}}},{2,"habitat"}};
+    m.there = "present";
+    m.order = "rank";
+    m.rules = {{"rooms","",1,"One room",[](graph::Ask&){return 1.;}},
+               {"present","",2,"Present",[](graph::Ask&){return 1.;}},
+               {"rank","",2,"First",[](graph::Ask&){return 1.;}}};
+    graph::Graph g(m,42);
+    const auto room = g.children(g.root()).front()->id;
+    const auto pool = std::make_shared<Pool>(Pool::generate("garden","1",42));
+    graph::Providers registry;
+    registerCommunity(registry,2,[&](auto&,auto&){return pool;},[](graph::Sample& s,auto&) {
+        const double seasonalLight = s.point.seconds == 0 ? 180. : 0.;
+        return Site{Occupancy::Established,"Room observations",294.,.65,seasonalLight,.8,2.};
+    });
+    graph::Point at{room,{0,0,0},0,4,2,"example","1"};
+    auto roots = [&](double seconds) {
+        at.seconds = seconds;
+        graph::Sample request(g,registry,at);
+        const auto cover = std::static_pointer_cast<const Community>(request.get(room,"life.cover").whole);
+        CHECK(cover && cover->poolId == pool->id && cover->point.seconds == seconds && cover->point.frame == room);
+        const GrowthSite loads{"Room loads",800000.,9.81,1.2,2.,5.};
+        const auto growth = resolveGrowth(*cover,loads,exampleGrowthScenario());
+        return place(growth,"garden/floor/0/0",cover->patchWidthM(),6,13);
+    };
+    const auto first = roots(0);
+    CHECK(!first.empty() && roots(86400).empty());
+    const auto back = roots(0);
+    CHECK(first.size() == back.size());
+    for (size_t i=0; i<first.size(); ++i)
+        CHECK(first[i].id==back[i].id && first[i].eastM==back[i].eastM &&
+              first[i].northM==back[i].northM && first[i].turnDeg==back[i].turnDeg);
+    at.frame = m.root;
+    graph::Sample outside(g,registry,at);
+    CHECK(outside.inspect(m.root,"life.cover").status == Status::Inapplicable);
+    CHECK(outside.inspect(room,"life.cover").status == Status::Unsupported);
+}
+
 int main() try {
+    habitatPlacement();
     const auto pool = Pool::generate("garden","1",42);
     const graph::Point point{"habitat",{0,0,0},0,4,2,"example","1"};
     const Site habitat{Occupancy::Established,"Test garden",294.,.65,180.,.8,2.};
