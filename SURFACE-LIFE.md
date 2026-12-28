@@ -2,7 +2,7 @@
 
 Proposed module contracts · 28 December 2026 · [Integration tree](https://github.com/splativerse/splativerse/issues/10)
 
-This is a design for the first migration. Variations of water-dependent, carbon-based life are in scope. Other chemistries have no implementation or occurrence rules in this iteration.
+The [community provider](README.md) implements the first part of this design. The other modules and individual placement remain proposed. Variations of water-dependent, carbon-based life are in scope. Other chemistries have no implementation or occurrence rules in this iteration.
 
 ## Two questions at every site
 

@@ -1,7 +1,7 @@
 # Working on Life
 
-This repository currently describes planned modules. Start with
-[the first migration](README.md). Keep independently selectable providers
+Start with
+[the community provider](README.md). Keep independently selectable providers
 for living entities and their local requirements.
 
 - Query site conditions in the supplied frame at a stated time and
@@ -11,5 +11,11 @@ for living entities and their local requirements.
   after. Check distribution, scale, silhouettes, shadows and local tracing
   cost. Keep presentation and camera controls with the clients.
 - Use the shared [programming guide](https://github.com/splativerse/splativerse/blob/main/programs/README.md)
-  for repeatable clips and diagnostic design. Document the first runnable
+  for repeatable clips and diagnostic design. Document each runnable
   module, its requirements and focused checks when it lands.
+- Build with `cmake -S . -B build && cmake --build build`, then run
+  `ctest --test-dir build --output-on-failure`. Keep the habitat test
+  independent of Bodies, the renderer and the application. Use
+  `build/life_probe --schema` to inspect registered providers.
+- Preserve world identity across map and camera changes. Changing generated
+  traits or the pool key requires a generation revision and updated fixtures.

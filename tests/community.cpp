@@ -1,0 +1,130 @@
+#include <life/community.h>
+#include <cmath>
+#include <iostream>
+#include <stdexcept>
+using namespace life;
+using graph::Status, graph::Observation;
+#define CHECK(cond) do { if (!(cond)) throw std::runtime_error(#cond); } while (false)
+
+static bool same(const Community& a, const Community& b) {
+    if (a.poolId != b.poolId || a.members.size() != b.members.size() ||
+        a.cover.value.list != b.cover.value.list || a.exclusions != b.exclusions) return false;
+    for (size_t i = 0; i < a.members.size(); ++i)
+        if (a.members[i].lineage.id != b.members[i].lineage.id ||
+            a.members[i].lineage.potentialHeightM != b.members[i].lineage.potentialHeightM ||
+            a.members[i].fraction != b.members[i].fraction) return false;
+    return true;
+}
+
+int main() try {
+    const auto pool = Pool::generate("garden","1",42);
+    const graph::Point point{"habitat",{0,0,0},0,4,2,"example","1"};
+    const Site habitat{Occupancy::Established,"Test garden",294.,.65,180.,.8,2.};
+    const auto a = sample(pool,point,habitat);
+    CHECK(a.cover.status == Status::Available && !a.cover.uncertainty);
+    CHECK(a.poolId == "life-1-14862763889736697544");
+    CHECK(a.members.size() > 2 && !a.exclusions.empty());
+    CHECK(std::abs(a.cover.value.list[0] - .6808346862) < 1e-8);
+    CHECK(std::abs(a.cover.value.list[1] - .3959475761) < 1e-8);
+    CHECK(a.members[0].fraction > a.members[1].fraction);
+    CHECK(Pool::generate("garden","2",42).id != pool.id);
+    CHECK(Pool::generate("garden","1",43).id != pool.id);
+    const auto b = sample(Pool::generate("second","1",42),point,habitat);
+    CHECK(a.poolId != b.poolId && a.cover.value.list != b.cover.value.list);
+    CHECK(!b.members.empty() && a.members.front().lineage.id != b.members.front().lineage.id);
+
+    // A fixed habitat can have a single supplied species.
+    Pool fixed{"resident",{a.members.front().lineage}};
+    const auto resident = sample(fixed,point,habitat);
+    CHECK(resident.members.size() == 1 && resident.members[0].lineage.id == fixed.lineages[0].id);
+    fixed.lineages.front().moisture = 3;
+    CHECK(sample(fixed,point,habitat).cover.status == Status::Unsupported);
+
+    // Bare rock, clearing, woodland and wet margin. Revisit in reverse at another epoch.
+    auto rock=habitat, clearing=habitat, margin=habitat;
+    rock.rooting = 0.;
+    clearing.moisture = .18;
+    margin.moisture = .94;
+    const std::array<Site,4> sites{rock,clearing,habitat,margin};
+    std::vector<Community> walk;
+    for (int i=0; i<4; ++i) {
+        auto q = point;
+        q.metres[0] = 16*(i-2);
+        walk.push_back(sample(pool,q,sites[i]));
+    }
+    CHECK(walk.front().members.empty() && !walk.front().exclusions.empty());
+    CHECK(walk[1].cover.value.list[1] < walk[2].cover.value.list[1]);
+    CHECK(!walk.back().members.empty());
+    for (int i=3; i>=0; --i) {
+        auto q = walk[i].point;
+        q.seconds = -60.*i;
+        CHECK(same(walk[i],sample(Pool::generate("garden","1",42),q,sites[i])));
+    }
+    auto other = point;
+    other.metres[0] = 25000;
+    CHECK(a.cover.value.list != sample(pool,other,habitat).cover.value.list);
+    other = point;
+    other.radius = 32;
+    auto broad = sample(pool,other,habitat);
+    CHECK(!same(a,broad) && broad.cover.resolutionM == 2.);
+    auto coarse = habitat;
+    coarse.lightWm2.resolutionM = 64;
+    auto filtered = sample(pool,point,coarse);
+    CHECK(same(broad,filtered) && filtered.cover.resolutionM == 64.);
+    CHECK(filtered.point.radius == 4. && filtered.site.lightWm2.resolutionM == 64.);
+
+    Site s;
+    CHECK(sample(pool,point,s).cover.status == Status::Unknown);
+    s.occupancy = Occupancy::Established;
+    s.source = "Incomplete";
+    CHECK(sample(pool,point,s).cover.status == Status::Missing);
+    s = habitat;
+    s.moisture = Observation::absent(Status::Unknown,"unmeasured");
+    CHECK(sample(pool,point,s).cover.status == Status::Unknown);
+    s.moisture = Observation::absent(Status::Inapplicable,"no substrate");
+    CHECK(sample(pool,point,s).cover.status == Status::Inapplicable);
+    s.moisture = -1.;
+    CHECK(sample(pool,point,s).cover.status == Status::Unsupported);
+    s.moisture = 0.;
+    CHECK(sample(pool,point,s).cover.value.list == std::vector<double>({0,0}));
+    s.occupancy = Occupancy::Sterile;
+    const auto sterile = sample({},point,s);
+    CHECK(sterile.cover.status == Status::Available && sterile.members.empty());
+    CHECK(sterile.cover.value.list == std::vector<double>({0,0}));
+
+    graph::Module m;
+    m.program = "test";
+    m.root = "habitat";
+    m.kinds.push_back({1,"habitat"});
+    graph::Graph graph(m,42);
+    graph::Providers registry;
+    CHECK(graph::Sample(graph,registry,point).inspect(m.root,"life.cover").status == Status::Missing);
+    int pools=0, samples=0;
+    auto source = [&](auto&,auto&) {++pools; return std::make_shared<Pool>(pool);};
+    auto conditions = [&](graph::Sample& r,auto&) {++samples; CHECK(r.point.radius == 4); return habitat;};
+    registerCommunity(registry,1,source,conditions);
+    graph::Sample request(graph,registry,point);
+    CHECK(request.get(m.root,"life.ground-dominant").text == a.members[0].lineage.id);
+    CHECK(request.get(m.root,"life.canopy-dominant").text == a.members[1].lineage.id);
+    CHECK(request.get(m.root,"life.pool").text == a.poolId);
+    CHECK(request.get(m.root,"life.cover").list == a.cover.value.list);
+    CHECK(samples == 1 && pools == 1);
+
+    graph::Providers barren;
+    registerCommunity(barren,1,[](auto&,auto&){return nullptr;},[&](auto&,auto&){return s;});
+    graph::Sample island(graph,barren,point);
+    CHECK(island.inspect(m.root,"life.pool").status == Status::Missing);
+    CHECK(island.inspect(m.root,"life.cover").status == Status::Available);
+    CHECK(island.inspect(m.root,"life.ground-dominant").status == Status::Inapplicable);
+
+    graph::Providers conflict;
+    conflict.add(*registry.find("life.canopy-dominant"));
+    try {registerCommunity(conflict,1,source,conditions); CHECK(false);}
+    catch (const std::invalid_argument&) {}
+    CHECK(conflict.registered().size() == 1);
+    try {registerCommunity(conflict,1,{},conditions); CHECK(false);}
+    catch (const std::invalid_argument&) {}
+} catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 1;
+}
