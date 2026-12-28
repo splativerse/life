@@ -2,7 +2,7 @@
 
 Proposed module contracts · 28 December 2026 · [Integration tree](https://github.com/splativerse/splativerse/issues/10)
 
-The [optional world scenario](README.md#choose-a-world-occurrence-scenario), [community provider](README.md#bind-a-site) and [growth checks](README.md#check-a-vascular-growth-stage) implement the first parts of this design. The other modules and individual placement remain proposed. Variations of water-dependent, carbon-based life are in scope. Other chemistries have no implementation or occurrence rules in this iteration.
+The [optional world scenario](README.md#choose-a-world-occurrence-scenario), [community provider](README.md#bind-a-site), [growth checks](README.md#check-a-vascular-growth-stage) and [root placement](README.md#place-roots-in-a-metric-cell) implement the first parts of this design. The host supplies a stable spatial grid and resolves ground contact. Variations of water-dependent, carbon-based life are in scope. Other chemistries have no implementation or occurrence rules in this iteration.
 
 ## Two questions at every site
 

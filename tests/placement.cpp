@@ -1,0 +1,97 @@
+#include <life/placement.h>
+#include <algorithm>
+#include <cmath>
+#include <iostream>
+#include <numbers>
+#include <set>
+#include <stdexcept>
+
+using namespace life;
+#define CHECK(cond) do { if (!(cond)) throw std::runtime_error(#cond); } while (false)
+
+static bool same(const Placement& a, const Placement& b) {
+    return a.id==b.id && a.turnDeg==b.turnDeg && a.eastM==b.eastM && a.northM==b.northM;
+}
+
+int main() try {
+    GrowthReport g{4.,{
+        {"garden/a",Form::Pole,Stratum::Canopy,.35,10.,.4,{}},
+        {"garden/b",Form::Compact,Stratum::Canopy,.35,3.,.6,{}},
+        {"garden/c",Form::Tuft,Stratum::Ground,.2,.08,.03,{}},
+        {"garden/d",Form::Tuft,Stratum::Ground,.3,.4,.12,{}}
+    },{},{}};
+    const std::string cell = "garden/16/4/-5";
+    const auto roots = place(g,cell,16,6,13);
+    CHECK(roots.size()==19);
+    std::set<std::string> ids;
+    for (const auto& r : roots) {
+        CHECK(r.shape<g.shapes.size() && ids.insert(r.id).second);
+        CHECK(r.eastM>=-8 && r.eastM<8 && r.northM>=-8 && r.northM<8);
+        CHECK(r.turnDeg>=0 && r.turnDeg<360);
+        for (const auto& other : roots) if (other.id!=r.id)
+            CHECK(std::hypot(other.eastM-r.eastM,other.northM-r.northM)>=.1);
+    }
+    for (const auto& r : place(g,"garden/16/5/-5",16,6,13)) CHECK(!ids.contains(r.id));
+    auto reversed = g;
+    std::reverse(reversed.shapes.begin(),reversed.shapes.end());
+    const auto shuffled = place(reversed,cell,16,6,13);
+    CHECK(shuffled.size()==roots.size());
+    for (size_t i=0; i<roots.size(); ++i) {
+        CHECK(same(roots[i],shuffled[i]));
+        CHECK(g.shapes.at(roots[i].shape).lineageId==reversed.shapes.at(shuffled[i].shape).lineageId);
+    }
+    for (auto& s : reversed.shapes) s.lineageId = "other/" + s.lineageId;
+    for (const auto& r : place(reversed,cell,16,6,13)) CHECK(!ids.contains(r.id));
+
+    // Dense cells force exclusions between layers. Each cap must return
+    // the same prefix even if the other layer is completely hidden.
+    for (const double width : {16.,1.}) {
+        auto mix = g;
+        if (width==1.) {
+            mix.shapes[0].heightM = .1;
+            mix.shapes[0].crownRadiusM = .0055;
+        }
+        const auto all = place(mix,cell,width,256,256);
+        if (width==1.) CHECK(all.size()>6 && all.size()<256);
+        for (const auto& r : all) for (const auto& other : all) if (other.id!=r.id)
+            CHECK(std::hypot(other.eastM-r.eastM,other.northM-r.northM)>=.1);
+        for (int trees : {0,2,6}) for (int herbs : {0,4,13}) {
+            const auto subset = place(mix,cell,width,trees,herbs);
+            size_t i=0;
+            int canopy=0, ground=0;
+            for (const auto& r : all) {
+                const bool tree = mix.shapes.at(r.shape).stratum==Stratum::Canopy;
+                if (tree ? canopy++>=trees : ground++>=herbs) continue;
+                CHECK(same(subset.at(i),r));
+                ++i;
+            }
+            CHECK(subset.size()==i);
+        }
+    }
+
+    GrowthReport single{1.,{{"garden/a",Form::Pole,Stratum::Canopy,std::numbers::pi/256.,10.,1.,{}}},{},{}};
+    CHECK(place(single,cell,16,20,20).size()==1);
+    single.shapes[0].crownRadiusM = 2.;
+    // Four times the crown area gives a quarter of a trial per cell.
+    int count=0;
+    for (int i=0;i<121;++i) count += place(single,"test/"+std::to_string(i),16,20,20).size();
+    CHECK(count>15 && count<45);
+    single.shapes[0] = g.shapes[2];
+    single.shapes[0].fraction = std::numbers::pi*.25*.25/256.;
+    CHECK(place(single,cell,16,0,13).size()==1); // a proxy clump
+    CHECK(place(g,cell,1e6,100000,100000).size()==512);
+    CHECK(place({0.,{},{},{}},cell,16,6,13).empty());
+    auto rejects = [&](const GrowthReport& bad) {
+        try { place(bad,cell,16,6,13); }
+        catch (const std::invalid_argument&) { return true; }
+        return false;
+    };
+    CHECK(rejects({graph::Observation::absent(graph::Status::Missing,"contact"),{},{},{}}));
+    CHECK(rejects({1.,{},{},{}}));
+    g.shapes[0].lineageId = g.shapes[1].lineageId;
+    CHECK(rejects(g));
+    return 0;
+} catch (const std::exception& e) {
+    std::cerr << e.what() << '\n';
+    return 1;
+}

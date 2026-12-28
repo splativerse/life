@@ -27,3 +27,6 @@ for living entities and their local requirements.
   same community under altered gravity, hydraulic budget and gusts.
   Preserve per-trial margins, failed stages and unavailable evidence.
   Run the stages test alongside growth and community.
+- Keep placement in local metric cells. Test reordered lineages and lower
+  limits in both layers. Preserve IDs and transforms of surviving roots.
+  Version changes to placement keys or rules and update the host fixtures.

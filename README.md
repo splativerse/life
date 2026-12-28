@@ -91,7 +91,7 @@ Use [growth.h](include/life/growth.h) to test a proposed plant independently of 
 
 For each proposed stage, supply its liquid density, flow demand, hydraulic path resistance, safety reserve, stem and anchorage limits, and projected load areas. The [worked cases](tests/growth.cpp) compare a pole and a crown. Each area has a drag coefficient and a height above the root. The screen evaluates the [transport and bending equations](SURFACE-LIFE.md#a-first-hydraulic-and-mechanical-envelope), using the larger moment under steady wind or gusts.
 
-An available result includes the remaining hydraulic budget in Pa, stem and anchorage margins in N·m and inherited height margin in metres. A negative margin or zero available water potential fails the screen. Missing or invalid measurements leave the budget absent. This is a static screen, with no simulation of branch flex, development or evolutionary history. The community provider reports potential heights independently. Feeding screened growth stages into individual placement remains future work.
+An available result includes the remaining hydraulic budget in Pa, stem and anchorage margins in N·m and inherited height margin in metres. A negative margin or zero available water potential fails the screen. Missing or invalid measurements leave the budget absent. This is a static screen, with no simulation of branch flex, development or evolutionary history. The community provider reports potential heights independently.
 
 ## Resolve sizes for a local community
 
@@ -143,10 +143,49 @@ In the [controlled example](tests/stages.cpp), a branching lineage with a
 Run `ctest --test-dir build -R stages --output-on-failure` to check the
 gravity and gust controls and unavailable evidence.
 
+## Place roots in a metric cell
+
+Use the [placement API](include/life/placement.h) with a resolved growth
+report for one square in a fixed grid. This example limits a 16 m cell to
+six canopy plants and thirteen ground clumps.
+
+```cpp
+#include <life/placement.h>
+
+auto roots = life::place(report, "garden/grid-16m/4/-5", 16., 6, 13);
+```
+
+Each root refers to `report.shapes[root.shape]`. The index is valid for
+that report only. `eastM` and `northM` are offsets along the two local
+patch axes in metres from the cell centre. Each lies in [−8, 8) here.
+`turnDeg` gives rotation in the patch basis in [0, 360). The host defines
+the axes and maps roots onto its surface.
+
+- Pass a stable cell ID including world, grid revision and cell coordinates.
+  Placement revision 1 keys each candidate by cell, stratum, lineage and
+  slot. Reordering a report preserves IDs and transforms. Reducing either
+  limit keeps the first accepted roots in that layer. Both layers share
+  the same spacing check even when one layer is hidden.
+- The expected number of trials per lineage is its projected cover times
+  cell area divided by circular crown area. A fractional trial gets a
+  deterministic draw. Tufts use at least 0.25 m radius for this estimate
+  to represent clumps. The original growth shape is unchanged.
+- The sampler interleaves lineages by expected density and tries at most
+  256 candidates per layer. It rejects centres within 0.10 m of an earlier
+  accepted root in the same cell. These are illustrative budgets and
+  spacing rules. Crowns can overlap, and neighbouring cells do not share
+  a collision check. Counts may fall short of the requested limits.
+- A known zero yields an empty list. Check `report.viable` before calling.
+  An unresolved or inconsistent count raises `std::invalid_argument`.
+  The host still needs to check ground contact and local inundation.
+
+The [placement checks](tests/placement.cpp) cover density, reordering,
+crowding and independent limits on the two layers.
+
 ## Model limits
 
 Pool revision 1 uses twelve potential lineages with inherited environmental preferences, growth form and potential height. A continuous 25 km field approximates regional prevalence and dispersal limits. Finer patches at 8 m for herbs and 64 m for trees modulate abundance. Large footprints attenuate these variations toward their mean using the larger of the footprint diameter and filter width. This is an approximation, with no explicit dispersal history or integration over heterogeneous terrain. Fitness combines temperature and moisture tolerance with saturating light response. Relative weights divide available rooting area within each layer, leaving some bare ground.
 
-This increment describes communities. It does not place individuals, replace Ray's existing vegetation, or use a maximum lineage height as a prediction of achieved height. Before migrating the existing stands, compare distribution, silhouettes, shadows, local lighting and tracing cost at the same seed, time and location.
+A placed root is a candidate for a screened growth stage. Life leaves geometry and lighting to the host. Compare a new stand against the previous distribution, silhouettes, shadows, local lighting and tracing cost at the same seed, time and location.
 
 [Life at a sampled site](SURFACE-LIFE.md) describes the wider design. Keep later modules independent. A [Structures](https://github.com/splativerse/structures) generator requiring builders needs evidence of builders, even at a densely forested site.
