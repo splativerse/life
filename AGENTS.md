@@ -19,3 +19,7 @@ for living entities and their local requirements.
   `build/life_probe --schema` to inspect registered providers.
 - Preserve world identity across map and camera changes. Changing generated
   traits or the pool key requires a generation revision and updated fixtures.
+- Keep `life_occurrence` opt-in and independent from site composition. Check
+  that the host declares the required world properties and parent edge.
+  Change `occurrenceRevision` when the draw or decision rule changes and
+  revisit the bounded search fixture in `tests/occurrence.cpp`.

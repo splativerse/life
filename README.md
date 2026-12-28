@@ -16,9 +16,37 @@ build/life_probe garden 1 42 0 0 0 0 4 2 established 294 .65 180 .8
 
 The probe takes `WORLD REVISION SEED X_M Y_M Z_M SECONDS RADIUS_M RESOLUTION_M OCCUPANCY TEMP_K MOISTURE LIGHT_WM2 ROOTING`. The example uses a four-metre radius and a two-metre filter width. It reports about 68% ground cover and 40% canopy cover. The two layers can overlap. Change `garden` to `second` for another pool with the same conditions. Try `sterile` or `unknown` in place of `established`, or quote `'?'` in place of a measurement.
 
-These are explicit habitat inputs. The example supplies occupancy. It makes no prediction of whether life originated on a planet.
+These are explicit habitat inputs. The example supplies occupancy. The separate world module below can supply scenario occupancy for a generated world.
 
-## Bind a host
+## Choose a world occurrence scenario
+
+Link the independent `life_occurrence` target and include [life/occurrence.h](include/life/occurrence.h) to add searchable world properties. The community target works without it. Linking alone activates no graph rules.
+
+For example, a host with a `collection` → `world` edge and these four properties on `world` can register the scenario before constructing its graphs.
+
+```cpp
+life::registerOccurrence(module,
+    {"collection", "world", "world-id", "key", "eligible", "age", "life"},
+    {.fraction = 0.5, .minimumAgeGyr = 1.0});
+```
+
+The last binding field, `life`, is an optional Latentverse part for the table and search. Registration checks the kinds, edge, properties, units and both explicit scenario parameters. The world ID and generator key are opaque nonempty text. Include the reality and generation revision in the host's canonical keys. Preserve all integer digits when encoding keys. Keep display names, local terrain, site suitability and the camera out of both keys. Climate eligibility is a global 0 or 1 supplied by the host. Age is a nonnegative number in Gyr.
+
+Occurrence revision 1 uses a deterministic stream keyed by the revision, `life.occurrence`, the generator key and world ID, in that order. The draw is the resulting integer modulo one million divided by one million. This keeps the draw in [0, 1) at graph serialization precision. The minimum age and fraction are **scenario choices**. There is no calibrated estimate of life's frequency or onset here.
+
+| World property | Meaning |
+| --- | --- |
+| `biosphere` | `established` if climate permits, age reaches the minimum and the draw falls below the fraction. Otherwise `sterile` for valid inputs. Missing or invalid inputs leave the value unknown. |
+| `biosphere-reason` | Explanation of the result, including unknown values and direct host overrides |
+| `biosphere-draw` | Stable draw for this world, unchanged across climate or scenario parameter changes |
+| `biosphere-fraction`, `biosphere-min-age` | Host-selected occurrence fraction and minimum age in Gyr |
+| `biosphere-revision` | Version of the occurrence algorithm, independent of the lineage pool version |
+
+Use `biosphere=established` or `biosphere=sterile` in a bounded graph query. A fraction of zero provides a sterile control under the same climate and identity. Pass an unresolved value to a site as `Occupancy::Unknown`. Even on an established world, local cover may be zero. Retain the host's canonical bindings, scenario settings and occurrence revision with a discovery.
+
+The [headless fixture](tests/occurrence.cpp) queries 128 equally eligible worlds, compares the two endpoint controls, renames the graph entries and repeats the query. Run `build/occurrence_test` to see the resulting count.
+
+## Bind a site
 
 Link the CMake target `life_community` and include [life/community.h](include/life/community.h). Generate a pool once per canonical world key, generation revision and seed. A stable key includes the reality and the world's identity within it. Avoid display labels, local ordinals reused between systems, map coordinates and sample order. A habitat can instead supply its own named pool with stable, distinct lineage IDs.
 
