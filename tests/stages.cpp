@@ -28,6 +28,7 @@ int main() try {
     weather.gasDensityKgM3.resolutionM = 1000;
     const auto assumptions = exampleGrowthScenario();
     auto result = resolveGrowth(mix,weather,assumptions);
+    CHECK(result.site.source==weather.source && result.site.gravityMps2.value.number==9.81);
     CHECK(result.viable.status==Status::Available && result.viable.value.number==4);
     CHECK(result.viable.resolutionM==1000 && result.shapes.size()==4 && result.trials.size()==24);
     for (size_t i=0;i<4;++i) {

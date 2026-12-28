@@ -39,6 +39,7 @@ struct GrowthReport {
     graph::Observation viable; // count of lineages with at least one passing stage
     std::vector<GrowthShape> shapes; // tallest passing trial per member, in community order
     std::vector<GrowthTrial> trials; // includes failed stages and missing budgets
+    GrowthSite site; // measured or assumed loads used for all trials
 };
 
 // A static design screen at the community contact. The caller supplies

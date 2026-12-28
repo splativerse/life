@@ -50,8 +50,8 @@ GrowthTrial trial(const graph::Point& point, const Lineage& lineage, const Growt
 
 GrowthReport resolveGrowth(const Community& community, const GrowthSite& site, const GrowthScenario& scenario) {
     using graph::Status;
-    if (community.cover.status != Status::Available) return {community.cover,{},{}};
-    GrowthReport out{0.,{},{}};
+    if (community.cover.status != Status::Available) return {community.cover,{},{},site};
+    GrowthReport out{0.,{},{},site};
     out.viable.resolutionM = community.cover.resolutionM;
     out.viable.validity = community.cover.validity;
     if (community.members.empty()) return out;
