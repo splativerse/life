@@ -226,10 +226,86 @@ are interpolated estimates. The growth solver tests discrete stages.
 The [placement checks](tests/placement.cpp) cover density, reordering,
 tuft establishment, crowding and independent limits on the two layers.
 
+## Inspect an established population
+
+Use [entity.h](include/life/entity.h) in `life_community` after determining
+which primary roots and shoots survived establishment. Build one immutable
+snapshot per resolved patch. For example, this patch holds a primary and
+one nearby shoot of the same lineage.
+
+```cpp
+#include <life/entity.h>
+
+std::vector<life::Entity> roots{
+    {"a","sedge","",life::Form::Tuft,life::Stratum::Ground,1.,2.,30.,.34,false},
+    {"b","sedge","a",life::Form::Tuft,life::Stratum::Ground,1.3,2.,65.,.22,true}
+};
+auto patch = std::make_shared<const life::Population>(point,"garden",std::move(roots));
+life::registerPopulation(providers,kinds,patch);
+graph::Sample query(graphInstance,providers,point);
+const auto& count = query.inspect(point.frame,"life.population");
+if (count.status == graph::Status::Available) {
+    auto population = std::static_pointer_cast<const life::Population>(count.value.whole);
+    const auto* shoot = population->find("b");
+    const auto* parent = shoot ? population->find(shoot->parentId) : nullptr;
+}
+```
+
+Use the original stable IDs and the local patch axes. The numeric fields
+are east and north offsets in metres, turn in degrees in [0, 360) and
+positive height in metres. The final flag records density. Primary roots
+have an empty parent ID. A shoot must name a primary in this patch with
+the same lineage, form and stratum. Input order is preserved by
+`entities()`. `find(id)` returns a pointer valid for the snapshot's
+lifetime, or null for an absent ID. The host supplies the pool ID and
+ensures the lineage belongs to it.
+
+Register the provider only for a resolved patch. A known empty patch
+returns zero. Omitting the provider gives `Missing`. The query must
+target the original host and match its frame, metres, epoch, radius,
+resolution, reality and revision exactly. A mismatch on an applicable
+kind gives `Unsupported`. A new sample needs its own resolved snapshot
+and registry. The [population checks](tests/entity.cpp) exercise these
+cases with two rooms in an authored habitat.
+
+## Generate a rooted tuft
+
+The [morphology API](include/life/morphology.h) in `life_community`
+selects a reusable mesh from an entity's attributes. For example,
+inspect a prototype from the patch above without a renderer.
+
+```cpp
+#include <life/morphology.h>
+
+if (auto p = life::prototypeOf(patch->entities().front())) {
+    auto mesh = p->generate(p->lineageId,p->variant);
+    auto firstColor = mesh.colors.at(mesh.materials.at(0));
+}
+```
+
+Cache by lineage ID, variant and `life::morphologyRevision`. The first
+implementation supports tufts and returns an empty optional for other
+growth forms. To inspect a tuft directly, call
+`life::tuftGeometry(lineageId, dense, tall)`. An empty ID raises
+`std::invalid_argument`. At revision 1 each lineage
+has its own blade width, curvature, colour mix and flowering frequency.
+An open group has 14 fans of five blades. A dense group keeps those 70
+blades and adds 36 fans, bringing the total to 250. Both sizes have one
+dominant flowering stem. These are illustrative shapes with no seasonal
+flowering model.
+
+The root is at the origin in metres, with +Y up and a 15 mm embed.
+The short and tall prototypes reach 0.34 m and 0.80 m above the root.
+Scale about the root by the chosen site's supported height divided by
+`mesh.heightM`. The measured `radiusM` bounds the mesh in the XZ plane.
+Treat ribbons as two-sided. Each triangle uses zero-based vertex indices
+and its material indexes the linear RGB palette. The [mesh checks](tests/morphology.cpp)
+cover repeatability, density, bounds, face area and palette indexing.
+
 ## Model limits
 
 Pool revision 1 uses twelve potential lineages with inherited environmental preferences, growth form and potential height. A continuous 25 km field approximates regional prevalence and dispersal limits. Finer patches at 8 m for herbs and 64 m for trees modulate abundance. Large footprints attenuate these variations toward their mean using the larger of the footprint diameter and filter width. This is an approximation, with no explicit dispersal history or integration over heterogeneous terrain. Fitness combines temperature and moisture tolerance with saturating light response. Relative weights divide available rooting area within each layer, leaving some bare ground.
 
-A placed root is a candidate for a screened growth stage. Life leaves geometry and lighting to the host. Compare a new stand against the previous distribution, silhouettes, shadows, local lighting and tracing cost at the same seed, time and location.
+A placed root is a candidate for a screened growth stage. Life supplies tuft geometry. The host maps it onto the surface and the renderer handles lighting. Compare a new stand against the previous distribution, silhouettes, shadows, local lighting and tracing cost at the same seed, time and location.
 
 [Life at a sampled site](SURFACE-LIFE.md) describes the wider design. Keep later modules independent. A [Structures](https://github.com/splativerse/structures) generator requiring builders needs evidence of builders, even at a densely forested site.

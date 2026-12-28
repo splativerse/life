@@ -2,7 +2,7 @@
 
 Proposed module contracts · 28 December 2026 · [Integration tree](https://github.com/splativerse/splativerse/issues/10)
 
-The [optional world scenario](README.md#choose-a-world-occurrence-scenario), [community provider](README.md#bind-a-site), [growth checks](README.md#check-a-vascular-growth-stage) and [root placement](README.md#place-roots-in-a-metric-cell) implement the first parts of this design. The host supplies a stable spatial grid and resolves ground contact. Variations of water-dependent, carbon-based life are in scope. Other chemistries have no implementation or occurrence rules in this iteration.
+The [optional world scenario](README.md#choose-a-world-occurrence-scenario), [community provider](README.md#bind-a-site), [growth checks](README.md#check-a-vascular-growth-stage), [root placement](README.md#place-roots-in-a-metric-cell) and [tuft morphology](README.md#generate-a-rooted-tuft) implement the first parts of this design. The host supplies a stable spatial grid and resolves ground contact. Variations of water-dependent, carbon-based life are in scope. Other chemistries have no implementation or occurrence rules in this iteration.
 
 ## Two questions at every site
 
@@ -17,14 +17,22 @@ flowchart TD
     B[Biogeography and established populations] --> G
     G --> L[Optional Life modules]
     G --> A[Independent substrate and weathering modules]
-    L --> P[Local populations and contributions]
-    A --> P
-    P --> I[Navigator and reports]
-    P --> D[Registered render adapter]
+    L --> P[Established roots and shoots by stable ID]
+    A --> D
+    A --> I[Navigator and reports]
+    P --> I
+    P --> M[Reusable local geometry per lineage and growth form]
+    M --> D[Registered render adapter]
+    P --> D
     D --> R[Ray geometry, splats and filtered cover]
 ```
 
 Keep the sample identity, frame, coordinates, epoch, footprint, resolution, units, validity, uncertainty and sources with every result. Where a result is unknown, explain which measurement would resolve it. Required capabilities fail at registration if absent. Measurements can still be unavailable at individual sites.
+
+The optional [population snapshot](README.md#inspect-an-established-population)
+retains individual IDs and parent links for the resolved patch. One graph
+sample exposes the count and index. The host can use that same snapshot
+to instantiate geometry without creating a graph entry for each blade.
 
 ## Select modules independently
 

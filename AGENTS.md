@@ -30,3 +30,8 @@ for living entities and their local requirements.
 - Keep placement in local metric cells. Test reordered lineages and lower
   limits in both layers. Preserve IDs and transforms of surviving roots.
   Version changes to placement keys or rules and update the host fixtures.
+- Keep morphology independent of the camera and host. Version changes
+  to the mesh or palette with `morphologyRevision` and run the morphology
+  test. A shape revision alone must preserve pool and root identities.
+- Publish `life.population` only for resolved patches. Keep exact sample
+  and host matching, stable root IDs and parent links in the entity test.
