@@ -33,6 +33,36 @@ int main() try {
             CHECK(std::hypot(other.eastM-r.eastM,other.northM-r.northM)>=.1);
     }
     for (const auto& r : place(g,"garden/16/5/-5",16,6,13)) CHECK(!ids.contains(r.id));
+
+    // One broad crown and 100 narrow ones have equal projected cover.
+    // Under a six-stem budget the broad root should survive in nearly
+    // every cell. A rare broad lineage still needs to pass its own draw.
+    CHECK(placementRevision==2);
+    auto grove = g;
+    grove.shapes[0].crownRadiusM = .4;
+    grove.shapes[1].crownRadiusM = 4.;
+    grove.shapes[0].fraction = grove.shapes[1].fraction = std::numbers::pi*16/256;
+    auto broad = [&](double share) {
+        auto patch = grove;
+        patch.shapes[1].fraction *= share;
+        int total = 0;
+        for (int i=0;i<256;++i) {
+            const auto plot = "garden/stand/"+std::to_string(i);
+            const auto trees = place(patch,plot,16,6,0);
+            const auto both = place(patch,plot,16,6,128);
+            CHECK(trees.size()==6);
+            size_t k = 0;
+            for (const auto& r : both) if (r.shape<2) {
+                CHECK(same(trees.at(k++),r));
+                total += r.shape==1;
+            }
+            CHECK(k==trees.size());
+        }
+        return total;
+    };
+    CHECK(broad(1.)>245);
+    const auto rare = broad(.25);
+    CHECK(rare>40 && rare<90);
     auto reversed = g;
     std::reverse(reversed.shapes.begin(),reversed.shapes.end());
     const auto shuffled = place(reversed,cell,16,6,13);

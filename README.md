@@ -143,6 +143,26 @@ In the [controlled example](tests/stages.cpp), a branching lineage with a
 Run `ctest --test-dir build -R stages --output-on-failure` to check the
 gravity and gust controls and unavailable evidence.
 
+### Select a size for one woody root
+
+Pass the original report, the root's shape and its stable ID to
+`life::woodyHeight(report, shape, root.id)`. Revision 1 draws a uniform
+`u` from the root ID and scales the tallest viable height by `1 − 0.7u³`.
+The shortest passing trial sets a floor. A lineage with one passing
+trial keeps that height. The distribution favours mature crowns and
+includes shorter individuals down to 30% of the local limit. For an
+unclipped distribution, the mean height is 82.5% of the limit and the
+mean projected area is 72% of the mature area.
+
+Apply the same scale to the stem, branches and crown. With the current
+trial geometry, hydraulic demand in Pa decreases linearly with height.
+Wind moment and stem capacity both vary with height cubed. Anchorage
+capacity varies with height squared, so a smaller plant has at least
+the same safety factor. The stages test repeats the full growth screen
+at the chosen heights. If those proportions change, revisit this check.
+The distribution models size variation only. Individual age and changes
+in relative trunk taper during growth remain open.
+
 ## Place roots in a metric cell
 
 Use the [placement API](include/life/placement.h) with a resolved growth
@@ -162,7 +182,7 @@ patch axes in metres from the cell centre. Each lies in [−8, 8) here.
 the axes and maps roots onto its surface.
 
 - Pass a stable cell ID including world, grid revision and cell coordinates.
-  Placement revision 1 keys each candidate by cell, stratum, lineage and
+  Placement revision 2 retains the revision 1 keys by cell, stratum, lineage and
   slot. Reordering a report preserves IDs and transforms. Reducing either
   limit keeps the first accepted roots in that layer. Both layers share
   the same spacing check even when one layer is hidden.
@@ -170,8 +190,16 @@ the axes and maps roots onto its surface.
   cell area divided by circular crown area. A fractional trial gets a
   deterministic draw. Tufts use at least 0.25 m radius for this estimate
   to represent clumps. The original growth shape is unchanged.
-- The sampler interleaves lineages by expected density and tries at most
-  256 candidates per layer. It rejects centres within 0.10 m of an earlier
+- Canopy candidates that pass their density draw compete for the limited
+  slots in proportion to projected cover. For example, a broad tree and
+  a hundred narrow trees can have equal cover. Ordering by stem count
+  previously let narrow trees claim all six slots. The
+  [placement test](tests/placement.cpp) reproduces this case. Ground
+  candidates retain their density order. A changed canopy neighbour can
+  affect a ground collision or a nearby shoot. Surviving roots retain
+  their IDs, bearings and positions.
+- The sampler tries at most 256 candidates per layer.
+  It rejects centres within 0.10 m of an earlier
   accepted root in the same cell. These are illustrative budgets and
   spacing rules. Crowns can overlap, and neighbouring cells do not share
   a collision check. Counts may fall short of the requested limits.

@@ -13,6 +13,8 @@ struct Placement {
 
 // One square in a fixed metric grid. Supply a stable world-scoped cell ID.
 // An unavailable growth report is an error. A known zero yields no roots.
+// Revision 2 orders canopy candidates by cover, retaining revision 1 keys.
+inline constexpr int placementRevision = 2;
 std::vector<Placement> place(const GrowthReport& growth, const std::string& cellId,
                              double widthM, int canopyLimit, int groundLimit);
 

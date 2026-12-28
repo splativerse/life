@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <stdexcept>
 
 namespace life {
 
@@ -104,5 +105,23 @@ GrowthReport resolveGrowth(const Community& community, const GrowthSite& site, c
     }
     out.viable.value.number = double(out.shapes.size());
     return out;
+}
+
+double woodyHeight(const GrowthReport& report, const GrowthShape& shape, const std::string& rootId) {
+    if (rootId.empty() || shape.form == Form::Tuft || report.viable.status != graph::Status::Available)
+        throw std::invalid_argument("Supply a woody growth shape and root ID from a resolved site");
+    double shortest = shape.heightM;
+    for (const auto& trial : report.trials)
+        if (trial.check.lineageId == shape.lineageId && trial.check.supported.value.is()
+            && trial.check.supported.value.number == 1)
+            shortest = std::min(shortest,trial.plant.heightM);
+
+    // Illustrative size distribution. Favour established crowns, with
+    // smaller individuals down to 30% of the local maximum. Under trial()
+    // similarity, lift and flow loss scale as h, wind and stem strength
+    // as h³ and anchorage as h². Shrinking a passing plant is safe.
+    const auto key = graph::keyed(woodyHeightRevision,"life.woodyHeight");
+    const double u = double(graph::keyed(key,rootId) >> 11) * 0x1p-53;
+    return std::max(shortest,shape.heightM*(1.-.7*u*u*u));
 }
 } // namespace life

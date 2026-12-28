@@ -46,4 +46,9 @@ struct GrowthReport {
 // conditions for that same footprint. No age, history or placement implied.
 GrowthReport resolveGrowth(const Community&, const GrowthSite&, const GrowthScenario&);
 
+// Use a woody shape from resolveGrowth and a stable root ID. Scale the
+// entire plant uniformly from this report's tested proportions.
+inline constexpr int woodyHeightRevision = 1;
+double woodyHeight(const GrowthReport&, const GrowthShape&, const std::string& rootId);
+
 } // namespace life

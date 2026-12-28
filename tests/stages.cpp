@@ -1,7 +1,9 @@
 #include <life/stages.h>
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <limits>
+#include <set>
 #include <stdexcept>
 using namespace life;
 using graph::Status;
@@ -27,7 +29,7 @@ int main() try {
     GrowthSite weather{"Illustrative test case",800000.,9.81,1.2,0.,0.};
     weather.gasDensityKgM3.resolutionM = 1000;
     const auto assumptions = exampleGrowthScenario();
-    auto result = resolveGrowth(mix,weather,assumptions);
+    const auto result = resolveGrowth(mix,weather,assumptions);
     CHECK(result.site.source==weather.source && result.site.gravityMps2.value.number==9.81);
     CHECK(result.viable.status==Status::Available && result.viable.value.number==4);
     CHECK(result.viable.resolutionM==1000 && result.shapes.size()==4 && result.trials.size()==24);
@@ -70,6 +72,38 @@ int main() try {
     CHECK(limited);
     for (const auto& shape : exposed.shapes)
         if (shape.form==Form::Branching) CHECK(shape.heightM<30);
+
+    // Re-screen individual sizes using the actual growth equations, under
+    // changing gravity, wind, water pressure and inherited height limits.
+    for (const auto* report : {&result, &reduced, &exposed}) {
+        for (const auto& shape : report->shapes) {
+            if (shape.form==Form::Tuft) continue;
+            std::set<double> heights;
+            double projected = 0;
+            auto one = mix;
+            std::erase_if(one.members,[&](const Member& m){return m.lineage.id!=shape.lineageId;});
+            for (int i=0; i<256; ++i) {
+                const auto id = "root/"+std::to_string(i);
+                const auto h = woodyHeight(*report,shape,id);
+                CHECK(h>=.3*shape.heightM && h<=shape.heightM);
+                CHECK(woodyHeight(*report,shape,id)==h);
+                heights.insert(h);
+                projected += (h/shape.heightM)*(h/shape.heightM);
+                auto individual = assumptions;
+                individual.heightFractions = {h/one.members.at(0).lineage.potentialHeightM};
+                const auto sized = resolveGrowth(one,report->site,individual);
+                CHECK(sized.shapes.size()==1 && sized.shapes[0].crownRadiusM<=shape.crownRadiusM);
+                CHECK(woodyHeight(sized,sized.shapes[0],id)==sized.shapes[0].heightM);
+            }
+            const double shortest = assumptions.heightFractions.front()*one.members[0].lineage.potentialHeightM;
+            CHECK(*heights.begin()>=shortest);
+            CHECK(*heights.rbegin()>.98*shape.heightM);
+            if (shortest<.3*shape.heightM) {
+                CHECK(heights.size()>200 && *heights.begin()<.5*shape.heightM);
+                CHECK(projected/256>.64 && projected/256<.80);
+            }
+        }
+    }
     // A weaker pressure budget removes tall forms without redistributing their cover.
     auto small = weather;
     small.availablePa = 125000.;

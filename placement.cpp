@@ -20,11 +20,13 @@ struct Stream {
     std::size_t shape;
     std::uint64_t seed;
     double expected;
+    double weight;
     int slot = 0;
     std::uint64_t key() const { return graph::mixed(seed + slot); }
     // One random draw in each unit interval gives floor(expected) trials
     // plus one with probability equal to the remaining fractional count.
-    double priority() const { return (slot + unit(key())) / expected; }
+    double draw() const { return slot + unit(key()); }
+    double priority() const { return draw() / expected * weight; }
 };
 } // namespace
 
@@ -46,6 +48,9 @@ std::vector<Placement> place(const GrowthReport& growth, const std::string& cell
     std::array<Queue,2> streams{Queue(later),Queue(later)};
     const auto cell = graph::keyed(graph::keyed(1,"life.placement"),cellId);
     std::unordered_set<std::string_view> seen;
+    double smallest = widthM;
+    for (const auto& s : growth.shapes)
+        if (s.stratum == Stratum::Canopy) smallest = std::min(smallest,s.crownRadiusM);
     for (std::size_t i=0; i<growth.shapes.size(); ++i) {
         const auto& s = growth.shapes[i];
         if (s.lineageId.empty() || !seen.insert(s.lineageId).second || !(s.fraction > 0 && s.fraction <= 1)
@@ -56,7 +61,13 @@ std::vector<Placement> place(const GrowthReport& growth, const std::string& cell
         const double expected = s.fraction * ratio * ratio / std::numbers::pi;
         if (!std::isfinite(expected)) throw std::invalid_argument("Placement density outside numeric range");
         const auto lineage = graph::keyed(graph::keyed(cell,nameOf(s.stratum)),s.lineageId);
-        if (expected > 0) streams[s.stratum == Stratum::Canopy ? 0 : 1].push({i,lineage,expected});
+        // Eligibility still follows density. Order eligible canopy roots
+        // by projected cover so a thin crown cannot monopolize the cap.
+        // The smallest crown keeps its prior priority relative to ground.
+        const bool canopy = s.stratum == Stratum::Canopy;
+        const double scale = canopy ? smallest / radius : 1.;
+        Stream stream{i,lineage,expected,scale*scale};
+        if (stream.draw() < expected) streams[canopy ? 0 : 1].push(stream);
     }
     // The collision set includes accepted roots beyond the caller's caps.
     // Dropping detail in one layer must never move or reveal a different
@@ -64,8 +75,7 @@ std::vector<Placement> place(const GrowthReport& growth, const std::string& cell
     std::vector<std::array<double,2>> occupied;
     std::vector<Placement> out;
     auto ready = [&](int layer) {
-        return tried[layer] < candidatesPerLayer && !streams[layer].empty()
-            && streams[layer].top().priority() < 1;
+        return tried[layer] < candidatesPerLayer && !streams[layer].empty();
     };
     while (true) {
         const bool canopy = ready(0), ground = ready(1);
@@ -77,7 +87,7 @@ std::vector<Placement> place(const GrowthReport& growth, const std::string& cell
         const auto key = current.key();
         if (++tried[layer] < candidatesPerLayer) {
             ++current.slot;
-            next.push(current);
+            if (current.draw() < current.expected) next.push(current);
         }
         const double east = (unit(graph::mixed(key+1))-.5)*widthM;
         const double north = (unit(graph::mixed(key+2))-.5)*widthM;
