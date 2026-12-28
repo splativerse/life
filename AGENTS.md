@@ -23,3 +23,7 @@ for living entities and their local requirements.
   that the host declares the required world properties and parent edge.
   Change `occurrenceRevision` when the draw or decision rule changes and
   revisit the bounded search fixture in `tests/occurrence.cpp`.
+- Keep growth scenarios explicit. Test form and trial changes with the
+  same community under altered gravity, hydraulic budget and gusts.
+  Preserve per-trial margins, failed stages and unavailable evidence.
+  Run the stages test alongside growth and community.

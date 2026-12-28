@@ -93,6 +93,56 @@ For each proposed stage, supply its liquid density, flow demand, hydraulic path 
 
 An available result includes the remaining hydraulic budget in Pa, stem and anchorage margins in N·m and inherited height margin in metres. A negative margin or zero available water potential fails the screen. Missing or invalid measurements leave the budget absent. This is a static screen, with no simulation of branch flex, development or evolutionary history. The community provider reports potential heights independently. Feeding screened growth stages into individual placement remains future work.
 
+## Resolve sizes for a local community
+
+The optional [stages API](include/life/stages.h) in `life_community` screens
+the lineages present at a contact. Pass the resolved community and loading
+conditions at that same footprint and epoch. For example, try this
+hypothetical design case with a known `community`.
+
+```cpp
+#include <life/stages.h>
+
+life::GrowthSite loads{"Illustrative loads", 800000., 9.81, 1.2, 5., 15.};
+auto assumptions = life::exampleGrowthScenario();
+auto report = life::resolveGrowth(community, loads, assumptions);
+```
+
+The inputs above are available water potential difference in Pa, gravity in
+m/s², gas density in kg/m³ and steady and gust speeds in m/s. Soil fill
+alone cannot supply the water potential difference. Leave missing
+measurements absent. The [example assumptions](stages.cpp) are uncalibrated
+and require explicit selection.
+
+- `report.viable` counts lineages with at least one supported size. A sterile
+  or empty community has a known count of zero even without loading data.
+  Missing community evidence propagates its status. An unresolved stage
+  leaves the count unavailable and the shape list empty.
+- `report.shapes` gives the tallest passing **tested** height and crown
+  radius in metres per viable lineage. The form, stratum, community order
+  and original cover fraction are preserved. A rejected lineage leaves
+  its area unassigned. The two strata can overlap.
+- `report.trials` retains each plant proposal, its check, the hydraulic and
+  mechanical budgets when known, and the reasons for exclusion. Evaluation
+  stops at the first unavailable check. The original community still
+  records exclusions due to habitat or regional absence.
+
+The example tries 5%, 10%, 25%, 50%, 75% and 100% of inherited height.
+For each of four forms it scales the stem and crown radii with height.
+Demand scales with crown plan area. Hydraulic resistance is the coefficient
+in Pa·s/m² times height divided by stem area. The two projected loads are
+the stem silhouette acting at half height and a fraction of the crown plan
+area acting at the form's specified height ratio. The stem moment limit is
+`strengthPa × π × stemRadiusM³ / 4`. Anchorage scales with crown plan area.
+Every proposal passes through `screenGrowth`. These simplified assumptions
+omit age, buckling, growth history and competition for rooting volume.
+
+In the [controlled example](tests/stages.cpp), a branching lineage with a
+60 m inherited limit reaches a tested 30 m at 9.81 m/s² and 60 m at
+1 m/s². Both cases use the same windless atmosphere and water budget.
+Run `ctest --test-dir build -R stages --output-on-failure` to check the
+gravity and gust controls and unavailable evidence.
+
 ## Model limits
 
 Pool revision 1 uses twelve potential lineages with inherited environmental preferences, growth form and potential height. A continuous 25 km field approximates regional prevalence and dispersal limits. Finer patches at 8 m for herbs and 64 m for trees modulate abundance. Large footprints attenuate these variations toward their mean using the larger of the footprint diameter and filter width. This is an approximation, with no explicit dispersal history or integration over heterogeneous terrain. Fitness combines temperature and moisture tolerance with saturating light response. Relative weights divide available rooting area within each layer, leaving some bare ground.
