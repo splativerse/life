@@ -57,12 +57,35 @@ Revision 1 draws the habit, stem, blade dimensions, colour and petal count from 
 
 The host supplies eligibility, maturity, flowering state and scale. This shape supplies no observations of the atmosphere, soil, light, season, resources or physiological response. It bypasses `express` and seasonal conditioning. Use `grow` followed by `compile` when those inputs are available. The helper leaves pool generation, placement and the standard prototype palette unchanged.
 
+## Inspect the optical summary of an herb
+
+Include [life/plantae_optics.h](../include/life/plantae_optics.h) and link `life_plantae`. The offline summary leaves the source mesh intact. The standard renderer still receives that mesh.
+
+```cpp
+auto herb = life::plantae::floweringHerb(lineageId, .8);
+auto summary = life::plantae::summarizeRibbons(herb, 2);
+for (const auto& element : summary.elements) {
+    const auto& attachment = herb.organs.at(element.organ).site;
+    auto tissue = herb.tissues.at(element.material);
+}
+```
+
+Choose one, two or three equal groups of longitudinal steps per blade or petal. The compiler supplies six steps. Each ellipse follows the midrib chord and the combined width directions of its rows. Its perpendicular semi-axes `along` and `across` are in local metres. The face normal points along `cross(across, along)`. For a lighting gradient, interpolate `normalStart` to `normalEnd` along the first axis and normalize. Adjacent pieces share their boundary normal.
+
+The source range starts at `firstTriangle` and covers `triangleCount` faces. `areaM2` measures the one-sided source sheet. The ellipse fits inside the projected interval bounds, which can limit its area. The sum of ellipse areas cannot measure silhouette coverage. Multiple ellipses can leave visible pinches at joins. Evaluate those gaps before selecting a display representation.
+
+Keep the faces indexed by `fallbackTriangles` explicit. These include the shoot, disc and stamens. A changed row layout, mixed materials or a failed fit preserves the entire affected ribbon. Empty organ spans retain their indices. Inconsistent face ranges, invalid indices, nonfinite vertices or an invalid piece count throw `std::invalid_argument`. Include `ribbonRevision` and the piece count with the source geometry key when caching a summary.
+
+The [projection comparison](review/README.md) shows the same curved
+blades from the side and above. Run it to measure silhouette and
+lighting separately before changing a fit.
+
 ## Check the native implementation
 
 Run from the Life checkout after the [normal configure step](../README.md#try-a-site).
 
 ```sh
-cmake --build build --target plantae_test plantae_growth_test plantae_geometry_test plantae_herb_test
+cmake --build build --target plantae_test plantae_growth_test plantae_geometry_test plantae_herb_test plantae_optics_test
 ctest --test-dir build -R plantae -V
 ```
 
@@ -76,7 +99,7 @@ build/plantae-standalone
 
 The native checks cover validation, resource history, season, replay and birth keys. When Python 3.9 or later is available at configure time, `plantae-reference` also reads the independent fixtures. It compares state, counts and sampled attachment indices exactly for all 87 specimens. Reach, daylight, energy, last shoot tip, first blade measurements and first bud location use absolute or relative tolerance 10⁻¹² for double precision math across libraries. It reports both maximum errors, excluding zero references from relative error. The 2,582 sweep cells check layout digests, valid response ranges and attachment invariants. The sweeps have no captured growth landmarks.
 
-The geometry test checks root-relative bounds, finite unit normals, organ ranges and replay. The reference check also compares full triangle counts per group for all 87 specimens. Matching those counts leaves vertex-level and visual comparisons open. World binding, establishment, hydraulic and mechanical limits, neighborhood competition, detritus and optical summaries remain separate work. A host must preserve missing site evidence and resolve its own supported inputs before using this model.
+The geometry test checks root-relative bounds, finite unit normals, organ ranges and replay. The reference check also compares full triangle counts per group for all 87 specimens. Matching those counts leaves vertex-level and visual comparisons open. The optics test checks all three interval counts on 256 herb lineages, including exact source coverage, bounds, area and normals. World binding of physiological inputs, neighborhood competition, detritus and hierarchical optical summaries remain separate work.
 
 ## Start with a flowering meadow
 
