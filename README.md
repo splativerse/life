@@ -2,7 +2,11 @@
 
 Life models vegetation for [Splativerse](https://github.com/splativerse/splativerse). Give it the temperature, moisture, light, and rooting conditions at a site to estimate ground and canopy cover. You can run the model on a single habitat without generating a planet or opening a graphics window.
 
-To study one plant through the seasons, use [Plantae](plantae/README.md#grow-a-native-specimen). This independent C++20 target builds shoots, blades, and flower sites from a plant recipe. It works separately from the community model and saved populations.
+To study one plant through the seasons, use [Plantae](plantae/README.md#grow-a-native-specimen).
+Its C++20 library builds shoots, blades and flower sites from an explicit
+recipe. On [generated coasts](#visit-a-generated-coast), Life uses one
+Plantae form for a share of established ground plants. The full set of
+23 studies remains available for experiments.
 
 ## Try a site
 
@@ -27,6 +31,40 @@ WORLD REVISION SEED X_M Y_M Z_M SECONDS RADIUS_M RESOLUTION_M OCCUPANCY TEMP_K M
 ```
 
 These are explicit habitat inputs. The example supplies occupancy. The separate world module below can supply scenario occupancy for a generated world.
+
+## Visit a generated coast
+
+The habitat probe above needs only Life and Latentverse. To visit
+5158/p3, follow [Explore a seasonal sky and a living coast](https://github.com/splativerse/splativerse/blob/main/docs/tutorials/sky-and-coast.md).
+Life is optional in Bodies. In an existing setup with the sibling
+checkouts configured, run these commands from their common parent.
+
+```sh
+cmake -S bodies -B bodies/build -DLIFE="$PWD/life"
+cmake --build bodies/build --target system sample looks --parallel 8
+cmake --build ray/build --target ray planet_models wind_fetch --parallel 8
+cd splativerse
+./splat 5158 --terminal --with biosphere --no-session
+```
+
+The `biosphere` scenario supplies world occupancy. Ray's `wind_fetch`
+provides independent terrain samples. Enter these commands one at a
+time. Wait for the orbit to load and for each landing to settle.
+
+```text
+go p3 orbit
+ray lens 44 2 0
+ray fly-to 1-plates-sea0.5@22.7011208,-151.4149915,0,0,-89 surface
+survey
+ray fly-to 1-plates-sea0.5@22.7011581123,-151.4146900177,0,0,-89 surface
+survey
+```
+
+Look for `flowering-herb` at the first landing and an empty disk of
+2.5 nominal metres around the second. The [flower and nearby gap](https://github.com/splativerse/splativerse/blob/main/programs/README.md#check-a-flower-and-a-nearby-gap)
+route checks both after orbital travel and the plant again after restart.
+Compare accepted centres with the image. A distant view can hide a small
+plant while its root remains in the [population](#inspect-an-established-population).
 
 ## Choose a world occurrence scenario
 
@@ -359,8 +397,9 @@ Cache by `modelKey()`, variant and revision. Pass the **original**
 lineage ID to the generator. This preserves the biological identity when
 two shapes share a lineage. Revision 2 replays the base forms above.
 
-Revision 3 adds a [flowering herb](plantae/README.md) to each ground
-tuft lineage. Only established primary roots from 0.15 through 1.60 m
+Surface revision 3 adds a [flowering herb](plantae/README.md#share-a-flowering-form-across-a-lineage)
+to each ground tuft lineage. The generated pool now has 48 plant models,
+including six herb prototypes. Only established primary roots from 0.15 through 1.60 m
 can use it. Each lineage has a stable share from 2 to 8 in 64. A draw
 from the root ID picks the individuals. A shoot keeps its own ordinary
 tuft form even if its parent flowers. No roots, heights, soil cover or
@@ -373,7 +412,10 @@ this choice in the cache key for generated mesh resources. Each
 Groups use one material each, occur in face order and never overlap.
 Keep the usual representation for ungrouped faces. The default omits
 groups. Both modes yield identical model keys, vertices, faces,
-materials and bounds.
+materials and bounds. When Ray advertises `planet scatter-pieces-v1`,
+Bodies includes [blade and petal intervals](plantae/README.md#inspect-the-optical-summary-of-an-herb)
+in the mesh. Ray can group them for distant views and shadows while
+retaining the triangles for close inspection.
 
 The height window and shares are illustrative. The shape depicts a
 flowering stage without predicting whether a plant flowers at this

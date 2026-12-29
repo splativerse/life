@@ -1,6 +1,14 @@
 # Plantae · reconstructing the plant generator in Life
 
-The native `life_plantae` module grows explicit specimens from the recorded Three.js study. The standard launcher still uses Life's [existing community and morphology providers](../README.md). The reference viewer and JavaScript runtime are optional development tools.
+The native `life_plantae` library grows explicit specimens from the
+recorded Three.js studies. The reference viewer and JavaScript runtime
+are optional development tools.
+
+| What to try | What it exercises |
+| --- | --- |
+| [Grow Meadow blooms](#grow-a-native-specimen) | A recipe, its growing conditions and a seasonal change. The catalog spans 24 controls and 23 studies. |
+| [Visit the coast on 5158/p3](https://github.com/splativerse/splativerse/blob/main/docs/tutorials/sky-and-coast.md) | The optional [Life build of Bodies](../README.md#visit-a-generated-coast) uses one upright flowering form from Plantae in the revision 3 surface palette. |
+| [Check a flower and a nearby gap](https://github.com/splativerse/splativerse/blob/main/programs/README.md#check-a-flower-and-a-nearby-gap) | Revisit the same roots after orbital travel and compare survey records with rendered detail. |
 
 ## Grow a native specimen
 
@@ -55,7 +63,18 @@ Compile once per lineage and reference height. Scale uniformly about each accept
 
 Revision 1 draws the habit, stem, blade dimensions, colour and petal count from the lineage ID. It shows one upright shoot with a terminal flower. The stem, blade, petal and pollen each use one material. The trunk radius remains zero. The horizontal radius stays within 30% of height, the crown allowance in the example tuft trial. Across the 256 test lineages at 0.8 m, radii ranged from 0.141 to 0.240 m and the largest mesh had 1,211 triangles.
 
-The host supplies eligibility, maturity, flowering state and scale. This shape supplies no observations of the atmosphere, soil, light, season, resources or physiological response. It bypasses `express` and seasonal conditioning. Use `grow` followed by `compile` when those inputs are available. The helper leaves pool generation, placement and the standard prototype palette unchanged.
+The [streamed surface palette](../README.md#streamed-vegetation) calls
+`floweringHerb` at a reference height of 0.8 m. It selects the shape
+after establishment for a repeatable share of primary ground tufts
+between 0.15 and 1.60 m tall. Secondary shoots keep their ordinary tuft
+form. The shape preserves lineage, root ID and supported height. Revision
+2 of the surface palette still replays the original forms.
+
+The flowering share is illustrative. This helper bypasses `express` and
+seasonal conditioning. To study the response of a specimen to light,
+water or season, supply the recipe and resources to `grow`, then call
+`compile`. The Meadow blooms recipe above does not determine which roots
+establish on a generated coast.
 
 ## Inspect the optical summary of an herb
 
@@ -85,8 +104,8 @@ lighting separately before changing a fit.
 Run from the Life checkout after the [normal configure step](../README.md#try-a-site).
 
 ```sh
-cmake --build build --target plantae_test plantae_growth_test plantae_geometry_test plantae_herb_test plantae_optics_test
-ctest --test-dir build -R plantae -V
+cmake --build build --target surface_test entity_test plantae_test plantae_growth_test plantae_geometry_test plantae_herb_test plantae_optics_test
+ctest --test-dir build -R '^(surface|entity|plantae.*)$' --output-on-failure
 ```
 
 For an independent C++20 check without Latentverse or Python, compile the sources directly.
@@ -99,7 +118,7 @@ build/plantae-standalone
 
 The native checks cover validation, resource history, season, replay and birth keys. When Python 3.9 or later is available at configure time, `plantae-reference` also reads the independent fixtures. It compares state, counts and sampled attachment indices exactly for all 87 specimens. Reach, daylight, energy, last shoot tip, first blade measurements and first bud location use absolute or relative tolerance 10⁻¹² for double precision math across libraries. It reports both maximum errors, excluding zero references from relative error. The 2,582 sweep cells check layout digests, valid response ranges and attachment invariants. The sweeps have no captured growth landmarks.
 
-The geometry test checks root-relative bounds, finite unit normals, organ ranges and replay. The reference check also compares full triangle counts per group for all 87 specimens. Matching those counts leaves vertex-level and visual comparisons open. The optics test checks all three interval counts on 256 herb lineages, including exact source coverage, bounds, area and normals. World binding of physiological inputs, neighborhood competition, detritus and hierarchical optical summaries remain separate work.
+The geometry test checks root-relative bounds, finite unit normals, organ ranges and replay. The reference check also compares full triangle counts per group for all 87 specimens. Matching those counts leaves vertex-level and visual comparisons open. The optics test checks all three interval counts on 256 herb lineages, including exact source coverage, bounds, area and normals. The [surface test](../tests/surface.cpp) checks revision 2 replay, revision 3 selection and optional face groups. The [entity test](../tests/entity.cpp) checks population identity and parent links.
 
 ## Start with a flowering meadow
 
@@ -121,29 +140,26 @@ The independent layout check covers 2,582 populated cells. It compares the order
 
 ## Module boundary
 
+The generated surface and the specimen study share geometry code.
+They begin with different inputs.
+
 ```mermaid
 flowchart LR
-    Host["Host frame and epoch"] --> Site["Sampled site"]
-    Host --> Pool["Lineage pool"]
-    Site --> Root["Established individual"]
-    Root -->|expresses| Traits["Lineage traits"]
-    Pool --> Traits
-    Root --> Growth["Plantae growth snapshot"]
-    Traits --> Growth
-    Site --> Growth
-    Growth --> Mesh["Close geometry"]
-    Growth --> Parts["Shoots, leaves and organ groups"]
-    Growth --> Shed["Detached material and stock"]
-    Parts --> Fits["Fitted splats and coarser groups"]
+    Site["Site and lineage pool"] --> Root["Established root"]
+    Root --> Shape["Surface palette"]
+    Shape -->|selected primary tuft| Herb["Shared flowering herb"]
+    Shape --> Other["Ordinary tuft or woody form"]
+    Herb --> Mesh["Mesh and optional ribbon ranges"]
     Mesh --> Ray
-    Fits --> Ray
-    Shed --> Floor["Surface provider"]
+    Other --> Ray
+    Study["Explicit recipe and resources"] --> Growth["Growth snapshot"]
+    Growth --> Specimen["Specimen mesh and organ spans"]
 ```
 
 - **Latentverse** supplies containment, typed references, observations and requirements. The laboratory module used a host containing sites and lineages, with each individual under a site and a typed reference to a lineage. The [graph exercise](https://github.com/splativerse/splativerse/issues/40#issuecomment-8172849957) reproduced growth for 23 studies, 325 one-axis samples and nine stand members. It used explicit inputs and the reference generator. No plant vocabulary was added to the core.
 - **Life** resolves establishment, the shared local lineage pool, feasible growth stages and root placement. Plantae expresses the chosen genotype under local conditions. Keep [population identities](../SURFACE-LIFE.md) separate from morphology and rendering revisions. A world may support many lineages with local dominance. A named example must never establish life on its own.
 - **Hosts** can be habitats, planetary surfaces or authored scenes. Resolve environmental values at a defined time and footprint, with source, units and validity. A missing measurement stays unknown. Air pressure, photon flux, local spectrum and immersion need independent evidence. An established root with unavailable morphology retains its identity and reports the missing capability.
-- **Ray** consumes root-relative geometry, material properties, bounds, optical summaries and optional motion. Its scheduler can evict detail independently of the population. Navigator and command tools can inspect recipes, sample sweeps and report causes without becoming alternate generators.
+- **Ray** receives root-relative meshes, materials, placement and optional triangle ranges. It can release rendering detail independently of the population.
 
 ## What the graph must carry
 
@@ -210,7 +226,31 @@ With a separate checkout of the reference program and its dependencies installed
 
 ## Port status and next steps
 
-1. The standalone native tests cover explicit recipes, seasonal response, deterministic birth order and attachment landmarks. Next expose the resolved inputs through a separately selectable graph provider.
-2. Full meshes matched the reference triangle counts by group across 87 specimens. Mean silhouette overlap over three views was 99.96% for Meadow blooms, 100% for Barrel cactus, 99.93% for Twining vine and 99.98% for Grandidier’s baobab. The [illustrated comparison](https://github.com/splativerse/splativerse/blob/main/docs/reference/milestone-6.md#native-plants-at-close-range) uses CPU projections. Ray lighting, neighbor competition and the detritus balance remain open. Preserve the existing world, lineage and root IDs. Never let viewing distance or geometry limits change seed consumption.
-3. Supply optical groups from the same snapshot. The [Meadow blooms experiment](https://github.com/splativerse/splativerse/issues/40#issuecomment-8172849957) used 151 fitted blades, 162 analytic stem segments and 90 flower pieces. The 403 records grouped into 35 shoot, 12 main-stem or three whole-plant summaries by material. Only the blade fits used a learned model. Retain children or regenerate from the recipe. Coarse summaries alone cannot recover the plant.
-4. Compare the same approach, pause, retreat and restart on sparse and dense ground through the ordinary launcher. Measure silhouette, gaps, moving shade, frame time and memory. Resolve the beaded stems and premature gap closure before choosing projected thresholds. Check leafless plants independently. No neural model is required to reproduce a specimen.
+**Explicit specimens.** Full meshes matched the reference triangle counts
+by group across 87 specimens. Mean silhouette overlap over three views
+was 99.96% for Meadow blooms, 100% for Barrel cactus, 99.93% for Twining
+vine and 99.98% for Grandidier’s baobab. The [illustrated comparison](https://github.com/splativerse/splativerse/blob/main/docs/reference/milestone-6.md#native-plants-at-close-range)
+uses CPU projections.
+
+**Generated plants.** The revision 3 surface palette can mark up to
+three intervals per blade or petal on the flowering herb. When Ray
+advertises `planet scatter-pieces-v1`, Bodies writes those ranges into
+the shared mesh. Ray constructs [optical levels and shadow summaries](https://github.com/splativerse/ray/blob/main/docs/scene-format.md#group-triangles-for-distant-views)
+from the triangles and keeps full geometry up close. The [5158/p3 replay](https://github.com/splativerse/splativerse/blob/main/docs/reference/milestone-6.md#optical-groups-across-a-restart)
+confirmed the same prepared groups and root on return. Group counts
+alone cannot show how an individual flower or its shadow changes with
+distance.
+
+**Experimental hierarchy.** A separate [Meadow blooms experiment](https://github.com/splativerse/splativerse/issues/40#issuecomment-8172849957)
+grouped 151 fitted blades, 162 analytic stem segments and 90 flower
+pieces into 35 shoot, 12 main-stem or three whole-plant summaries by
+material. Only the blade fits used a learned model. This hierarchy is
+outside the surface palette. Reconstructing the plant still requires its
+children or the original recipe.
+
+**Open work.** Broader generated forms need evidence for local resources,
+seasonal flowering and competition. Compare which forms can grow, which
+establish and which remain visible across sites and worlds. Preserve
+root and attachment identities across changes in rendering detail.
+Moving shade, gaps through distance changes and the balance of shed
+material still need separate checks.
