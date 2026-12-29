@@ -1,6 +1,45 @@
 # Plantae · reconstructing the plant generator in Life
 
-**Design record · 28 December 2026.** Plantae is the proposed plant module in the Life repository. These files preserve the behavior of the Three.js study before the native port. The standard launcher still uses Life's [existing community and morphology providers](../README.md). The reference viewer and JavaScript runtime are optional development tools.
+The native `life_plantae` module grows explicit specimens from the recorded Three.js study. The standard launcher still uses Life's [existing community and morphology providers](../README.md). The reference viewer and JavaScript runtime are optional development tools.
+
+## Grow a native specimen
+
+Link `life_plantae` and include [life/plantae_growth.h](../include/life/plantae_growth.h). Start from the 24 reference defaults and seed 1729, then apply the seven Meadow blooms overrides.
+
+```cpp
+using namespace life::plantae;
+Recipe meadow{.reproduction=Reproduction::Flowers, .stature=.55, .habit=53,
+              .forks=22, .spread=57, .support=22, .blade=38};
+auto summer = grow("example-root", meadow);
+meadow.deciduous = 100;
+meadow.orbit = 270;
+auto winter = grow("example-root", meadow);
+```
+
+Summer has four primaries, nine laterals, 151 blades and nine visible flower sites. Winter retains the same 13 shoots and attachment records. All blades are marked `shed` and the buds have `visible == false`. Filter the complete snapshot for presentation. A blade or bud starts at `snapshot.axes[site.parent].points[site.node]`. Points are in metres relative to the root, with Y up. The reference linear RGB tints include illustrative shading.
+
+Use the host's stable root ID together with `site.key` for identity. Each birth key contains the shoot's path of sibling numbers before pruning, part kind and local ordinal. Two buds can share a tip. The ordinal distinguishes them. These keys survive seasonal shedding, changes in retention and switching flowers to fruit for the same structure. Array indices are local to the snapshot. Changing the seed, structural inputs or growth revision can regenerate the tree. Do not use this recipe to establish a population.
+
+[life/plantae.h](../include/life/plantae.h) also exposes `validate(recipe)` and `express(recipe, current, history)` for callers that only need environmental response. Both `express` and `grow` take optional current and historical resource observations. Each has a light transmission in [0, 1] and a finite additive water adjustment. The solo experiment uses full transmission and zero adjustment. Structure uses the supplied history, falling back to current resources. Active energy responds to current conditions, dormancy and damage. Unsupported controls or resources and empty root IDs throw `std::invalid_argument`. Validate external seeds before converting them to `std::uint32_t`.
+
+Run from the Life checkout after the [normal configure step](../README.md#try-a-site).
+
+```sh
+cmake --build build --target plantae_test plantae_growth_test
+ctest --test-dir build -R plantae -V
+```
+
+For an independent C++20 check without Latentverse or Python, compile the sources directly.
+
+```sh
+mkdir -p build
+c++ -std=c++20 -Iinclude plantae/expression.cpp plantae/growth.cpp tests/plantae_growth.cpp -o build/plantae-standalone
+build/plantae-standalone
+```
+
+The native checks cover validation, resource history, season, replay and birth keys. When Python 3.9 or later is available at configure time, `plantae-reference` also reads the independent fixtures. It compares state, counts and sampled attachment indices exactly for all 87 specimens. Reach, daylight, energy, last shoot tip, first blade measurements and first bud location use absolute or relative tolerance 10⁻¹² for double precision math across libraries. It reports both maximum errors, excluding zero references from relative error. The 2,582 sweep cells check layout digests, valid response ranges and attachment invariants. The sweeps have no captured growth landmarks.
+
+This is a specimen replay. World binding, establishment, hydraulic and mechanical limits, neighborhood competition, detritus, mesh generation and optical summaries remain separate work. A host must preserve missing site evidence and resolve its own supported inputs before using this model.
 
 ## Start with a flowering meadow
 
@@ -109,9 +148,9 @@ All JSON Lines files have one case per line. Start with the exact discrete outpu
 
 With a separate checkout of the reference program and its dependencies installed, run `node plantae/capture.mjs "$PLANTAE_SOURCE"` from Life. This checks the recorded files byte for byte using the original JavaScript implementation. The catalog pins source fingerprints and Three.js 0.180.0. Use `--write` only to capture an intentionally revised baseline. Review the diff. No Node installation is needed for normal Life builds.
 
-## Port in this order
+## Port status and next steps
 
-1. Load complete explicit recipes in a standalone Life test. Reproduce seasonal response, deterministic birth order and attachment landmarks. Expose the resolved inputs through a separately selectable provider.
+1. The standalone native tests cover explicit recipes, seasonal response, deterministic birth order and attachment landmarks. Next expose the resolved inputs through a separately selectable graph provider.
 2. Reproduce close geometry, material groups, neighbor competition and the detritus balance. Preserve the existing world, lineage and root IDs. Never let viewing distance or geometry limits change seed consumption.
 3. Supply optical groups from the same snapshot. The [Meadow blooms experiment](https://github.com/splativerse/splativerse/issues/40#issuecomment-8172849957) used 151 fitted blades, 162 analytic stem segments and 90 flower pieces. The 403 records grouped into 35 shoot, 12 main-stem or three whole-plant summaries by material. Only the blade fits used a learned model. Retain children or regenerate from the recipe. Coarse summaries alone cannot recover the plant.
 4. Compare the same approach, pause, retreat and restart on sparse and dense ground through the ordinary launcher. Measure silhouette, gaps, moving shade, frame time and memory. Resolve the beaded stems and premature gap closure before choosing projected thresholds. Check leafless plants independently. No neural model is required to reproduce a specimen.

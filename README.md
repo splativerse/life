@@ -2,7 +2,7 @@
 
 Life supplies optional [Splativerse](https://github.com/splativerse/splativerse) modules for living things. The first provider estimates ground and canopy cover for rooted, water-dependent vegetation. It works on a habitat with no planet, display or graphics device.
 
-[Plantae reconstruction guide](plantae/README.md) preserves the 24 inputs, growth rules, seasonal behavior and test cases for the proposed plant module.
+[Plantae](plantae/README.md#grow-a-native-specimen) is an independent C++20 target for explicit plant recipes. Inspect shoots, blades and flower sites through seasonal changes. The standard community provider and saved populations are unchanged.
 
 ## Try a site
 
