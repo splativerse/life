@@ -14,7 +14,50 @@ static bool same(const Placement& a, const Placement& b) {
     return a.id==b.id && a.turnDeg==b.turnDeg && a.eastM==b.eastM && a.northM==b.northM;
 }
 
+static void checkRootContact() {
+    CHECK(rootContactRevision==1 && stemGapM==.10);
+    CHECK(excludedRoots({}).empty());
+    const auto ground = Stratum::Ground;
+    std::vector<RootContact> pair{{"a",ground,0,0},{"h",Stratum::Canopy,.10,0}};
+    const std::vector<bool> both{false,false}, canopyWins{true,false};
+    CHECK(excludedRoots(pair)==both);
+    pair[1].eastM = std::nextafter(.10,0.);
+    CHECK(excludedRoots(pair)==canopyWins);
+    pair[1].eastM = .08;
+    pair[1].northM = .08;
+    CHECK(excludedRoots(pair)==both);
+    pair[1].eastM = .05;
+    CHECK(excludedRoots(pair)==canopyWins);
+    pair[1] = pair[0];
+    CHECK(excludedRoots(pair)==both);
+
+    // Revision 1 ranks a ahead of e ahead of c. The loss of e to a must
+    // leave c excluded, even though a and c are outside each other's reach.
+    std::vector<RootContact> chain{{"a",ground,-.08,0},{"e",ground,0,0},{"c",ground,.08,0}};
+    std::vector<bool> losses{false,true,true};
+    CHECK(excludedRoots(chain)==losses);
+    CHECK(excludedRoots(std::span(chain).last(2))==std::vector<bool>({false,true}));
+    std::reverse(chain.begin(),chain.end());
+    std::reverse(losses.begin(),losses.end());
+    CHECK(excludedRoots(chain)==losses);
+    for (auto& r : chain) {
+        r.northM = r.eastM;
+        r.eastM = 0;
+    }
+    CHECK(excludedRoots(chain)==losses);
+
+    auto invalid = [](RootContact r) {
+        try { excludedRoots(std::span(&r,1)); }
+        catch (const std::invalid_argument&) { return true; }
+        return false;
+    };
+    CHECK(invalid({"",ground,0,0}));
+    CHECK(invalid({"a",ground,std::numeric_limits<double>::quiet_NaN(),0}));
+    CHECK(invalid({"a",ground,0,std::numeric_limits<double>::infinity()}));
+}
+
 int main() try {
+    checkRootContact();
     GrowthReport g{4.,{
         {"garden/a",Form::Pole,Stratum::Canopy,.35,10.,.4,{}},
         {"garden/b",Form::Compact,Stratum::Canopy,.35,3.,.6,{}},

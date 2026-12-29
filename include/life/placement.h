@@ -1,6 +1,8 @@
 #pragma once
 #include <life/stages.h>
 #include <cstddef>
+#include <span>
+#include <string_view>
 
 namespace life {
 
@@ -16,6 +18,7 @@ struct Placement {
 // Revision 3 sizes woody candidates by mean projected area. Revision 2
 // used the mature crown. Both retain revision 1 keys.
 inline constexpr int placementRevision = 3;
+inline constexpr double stemGapM = .10;
 std::vector<Placement> place(const GrowthReport& growth, const std::string& cellId,
                              double widthM, int canopyLimit, int groundLimit,
                              int revision = placementRevision);
@@ -24,6 +27,17 @@ std::vector<Placement> place(const GrowthReport& growth, const std::string& cell
 // fraction of penetrable fine soil at that candidate's own position.
 inline constexpr int tuftEstablishmentRevision = 1;
 bool establishTuft(double fineFraction, const std::string& candidateId);
+
+// Supply established primary roots in one metric frame, including neighbours
+// within stemGapM. Each true flag excludes the corresponding input before
+// spread. All original roots compete, even those excluded by another root.
+inline constexpr int rootContactRevision = 1;
+struct RootContact {
+    std::string_view id;
+    Stratum stratum;
+    double eastM, northM;
+};
+std::vector<bool> excludedRoots(std::span<const RootContact> roots);
 
 // Supply all primary stems in one local metric frame, including those
 // of neighbouring cells. Only viable tufts with positive cover spread.

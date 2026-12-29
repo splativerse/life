@@ -254,8 +254,8 @@ the axes and maps roots onto its surface.
 - The sampler tries at most 256 candidates per layer.
   It rejects centres within 0.10 m of an earlier
   accepted root in the same cell. These are illustrative budgets and
-  spacing rules. Crowns can overlap, and neighbouring cells do not share
-  a collision check. Counts may fall short of the requested limits.
+  spacing rules. Crowns can overlap. Counts may fall short of the
+  requested limits. Resolve contact between cells separately below.
 - A known zero yields an empty list. Check `report.viable` before calling.
   An unresolved or inconsistent count raises `std::invalid_argument`.
   The host still needs to check ground contact and local inundation.
@@ -273,6 +273,36 @@ accepts all at or above 50%. Between those illustrative bounds the
 probability rises linearly. A stable draw per ID lets a candidate keep
 its place when the substrate improves. This optional screen leaves the
 pool, candidate IDs and transforms unchanged.
+
+### Resolve root contact across cells
+
+After establishment and before spreading shoots, gather primary roots
+from both sides of each boundary, including corners. Transform their
+positions into a common metric frame. Include every potential neighbour
+within `life::stemGapM` (10 cm) of each root you want to resolve. Apply
+display limits after this step.
+
+```cpp
+std::vector<life::RootContact> roots{
+    {"oak", life::Stratum::Canopy, -.04, 0.},
+    {"sedge", life::Stratum::Ground, .04, 0.}
+};
+auto excluded = life::excludedRoots(roots); // {false, true}
+```
+
+Each flag refers to the corresponding input. Keep the ID strings alive
+through the call. Empty IDs and nonfinite coordinates raise
+`std::invalid_argument`. Copies of the same ID ignore each other.
+
+In contact revision 1, two distinct roots compete only when their centres
+are strictly less than 10 cm apart. Canopy takes priority over ground.
+Within a layer the lower stable draw from the ID wins, with the ID itself
+breaking ties. Each root competes against its original neighbours. If A
+beats B and B beats C, both B and C are excluded, even when A cannot
+reach C. This keeps the required search radius at 10 cm. Surviving roots
+retain their positions and IDs.
+
+### Spread shoots
 
 To fill some of the gaps between clumps, pass all the primary stems of
 one square patch to `life::spread(stems, widthM, limit)`. Give each tuft
@@ -312,7 +342,8 @@ stature independently. Heights between a shoot and its passing ceiling
 are interpolated estimates. The growth solver tests discrete stages.
 
 The [placement checks](tests/placement.cpp) cover density, reordering,
-tuft establishment, crowding and independent limits on the two layers.
+tuft establishment, contact across rotated cells, crowding and
+independent limits on the two layers.
 
 ## Inspect an established population
 

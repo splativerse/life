@@ -4,16 +4,18 @@
 #include <cmath>
 #include <map>
 #include <numbers>
+#include <numeric>
 #include <queue>
+#include <set>
 #include <stdexcept>
 #include <string_view>
+#include <tuple>
 #include <unordered_set>
 
 namespace life {
 namespace {
 constexpr int candidatesPerLayer = 256;
 constexpr double tuftRadiusM = .25; // each proxy represents a small clump
-constexpr double stemGapM = .10;
 double unit(std::uint64_t bits) { return double(bits >> 11) * 0x1p-53; }
 
 struct Stream {
@@ -117,6 +119,43 @@ bool establishTuft(double fineFraction, const std::string& candidateId) {
     constexpr double minimum = .18, sufficient = .50;
     const auto seed = graph::keyed(tuftEstablishmentRevision,"life.establishTuft");
     return unit(graph::keyed(seed,candidateId)) < (fineFraction-minimum)/(sufficient-minimum);
+}
+
+std::vector<bool> excludedRoots(std::span<const RootContact> roots) {
+    for (const auto& r : roots)
+        if (r.id.empty() || !std::isfinite(r.eastM) || !std::isfinite(r.northM))
+            throw std::invalid_argument("Root contact requires a nonempty ID and finite coordinates");
+
+    const auto seed = graph::keyed(rootContactRevision,"life.rootContact");
+    const auto rank = [seed](const RootContact& r) {
+        return std::tuple{r.stratum == Stratum::Ground,graph::keyed(seed,std::string(r.id)),r.id};
+    };
+    std::vector<bool> excluded(roots.size());
+    std::vector<std::size_t> order(roots.size());
+    std::iota(order.begin(),order.end(),std::size_t{0});
+    std::sort(order.begin(),order.end(),[&](auto i, auto j) { return roots[i].eastM < roots[j].eastM; });
+
+    // Sweep east. Index the active strip by north so even a long row along
+    // a cell boundary only needs distance checks against nearby stems.
+    std::set<std::pair<double,std::size_t>> strip;
+    std::size_t first = 0;
+    for (auto i : order) {
+        const auto& a = roots[i];
+        while (a.eastM - roots[order[first]].eastM >= stemGapM) {
+            const auto j = order[first++];
+            strip.erase({roots[j].northM,j});
+        }
+        for (auto it = strip.lower_bound({a.northM-stemGapM,0});
+             it != strip.end() && it->first <= a.northM+stemGapM; ++it) {
+            const auto j = it->second;
+            const auto& b = roots[j];
+            if (a.id == b.id || std::hypot(a.eastM-b.eastM,a.northM-b.northM) >= stemGapM) continue;
+            excluded[rank(a) < rank(b) ? j : i] = true;
+        }
+        // A loss never removes a competitor from another root's neighbourhood.
+        strip.emplace(a.northM,i);
+    }
+    return excluded;
 }
 
 std::vector<Shoot> spread(const std::vector<Stem>& stems, double widthM, std::size_t limit) {
