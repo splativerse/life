@@ -1,9 +1,32 @@
 #include <life/surface.h>
+#include <life/plantae_optics.h>
 #include <stdexcept>
 #include <set>
 
 using namespace life;
 #define CHECK(cond) do { if (!(cond)) throw std::runtime_error(#cond); } while (false)
+
+void checkPieces(const Lineage& l, const surface::Shape& plain, const Entity& e) {
+    constexpr auto include=surface::Pieces::Include;
+    constexpr int revision=surface::morphologyRevision;
+    const auto hinted=surface::palette(l,revision,include).back();
+    const auto picked=surface::select(e,revision,include).value();
+    CHECK(hinted.modelKey()==plain.modelKey() && picked.modelKey()==plain.modelKey());
+    CHECK(hinted.generate==picked.generate && hinted.variant==plain.variant);
+    const auto original=plain.generate(l.id,plain.variant);
+    const auto mesh=hinted.generate(l.id,hinted.variant);
+    CHECK(original.pieces.empty() && !mesh.pieces.empty());
+    CHECK(original.vertices==mesh.vertices && original.triangles==mesh.triangles);
+    CHECK(original.colors==mesh.colors && original.materials==mesh.materials);
+    CHECK(original.translucency==mesh.translucency && original.heightM==mesh.heightM);
+    CHECK(original.radiusM==mesh.radiusM && original.trunkRadiusM==mesh.trunkRadiusM);
+    const auto summary=plantae::summarizeRibbons(plantae::floweringHerb(l.id,.8),3);
+    std::vector<TriangleRange> expected;
+    for (const auto& el : summary.elements) expected.push_back({el.firstTriangle,el.triangleCount});
+    CHECK(mesh.pieces==expected);
+    const auto legacy=surface::select(e,2,include).value();
+    CHECK(legacy.modelKey()==l.id && legacy.generate(l.id,legacy.variant).pieces.empty());
+}
 
 int main() {
     const auto pool=Pool::generate("habitat","1",42);
@@ -24,6 +47,7 @@ int main() {
             CHECK(surface::select(e,2)->modelKey()==l.id);
             if (p.detail.empty()) { CHECK(p.variant==3); continue; }
             ++count;
+            if (count==1) checkPieces(l,p,e);
             CHECK(p.modelKey()==shapes.back().modelKey() && p.flexible && !p.variant);
             e.eastM+=128;
             CHECK(p.modelKey()==surface::select(e)->modelKey());

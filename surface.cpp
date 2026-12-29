@@ -1,7 +1,8 @@
 #include <life/surface.h>
-#include <life/plantae_geometry.h>
+#include <life/plantae_optics.h>
 #include <graph.h>
 #include <stdexcept>
+#include <utility>
 
 namespace life::surface {
 namespace {
@@ -13,10 +14,20 @@ bool flowers(int revision) {
     throw std::invalid_argument("Unsupported surface morphology revision");
 }
 
-Shape herb(const std::string& id) {
-    return {{id,0,[](const std::string& lineage, unsigned) {
-        return plantae::floweringHerb(lineage,.8).geometry;
-    },true,.6f},"flowering-herb"};
+template<Pieces pieces>
+Geometry herbGeometry(const std::string& id, unsigned) {
+    auto plant = plantae::floweringHerb(id,.8);
+    if constexpr (pieces == Pieces::Include) {
+        const auto summary = plantae::summarizeRibbons(plant,3);
+        for (const auto& element : summary.elements)
+            plant.geometry.pieces.push_back({element.firstTriangle,element.triangleCount});
+    }
+    return std::move(plant.geometry);
+}
+
+Shape herb(const std::string& id, Pieces pieces) {
+    const auto generate = pieces == Pieces::Include ? herbGeometry<Pieces::Include> : herbGeometry<Pieces::Omit>;
+    return {{id,0,generate,true,.6f},"flowering-herb"};
 }
 
 // An illustrative habit at supported stature, independent of camera,
@@ -30,16 +41,16 @@ bool floweringHabit(const Entity& e) {
 }
 }
 
-std::vector<Shape> palette(const Lineage& l,int revision) {
+std::vector<Shape> palette(const Lineage& l,int revision,Pieces pieces) {
     std::vector<Shape> result;
     for (const auto& p : prototypesOf(l)) result.push_back({p,{}});
     if (flowers(revision) && l.form==Form::Tuft && l.stratum==Stratum::Ground)
-        result.push_back(herb(l.id));
+        result.push_back(herb(l.id,pieces));
     return result;
 }
 
-std::optional<Shape> select(const Entity& e,int revision) {
-    if (flowers(revision) && floweringHabit(e)) return herb(e.lineageId);
+std::optional<Shape> select(const Entity& e,int revision,Pieces pieces) {
+    if (flowers(revision) && floweringHabit(e)) return herb(e.lineageId,pieces);
     if (auto p=prototypeOf(e)) return Shape{*p,{}};
     return std::nullopt;
 }

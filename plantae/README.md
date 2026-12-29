@@ -59,7 +59,7 @@ The host supplies eligibility, maturity, flowering state and scale. This shape s
 
 ## Inspect the optical summary of an herb
 
-Include [life/plantae_optics.h](../include/life/plantae_optics.h) and link `life_plantae`. The offline summary leaves the source mesh intact. The standard renderer still receives that mesh.
+Include [life/plantae_optics.h](../include/life/plantae_optics.h) and link `life_plantae`. The summary leaves the source mesh intact. The [surface palette](../README.md#streamed-vegetation) can attach the face ranges from the three-piece fit to the mesh. Consumers can use these intervals with their own optical approximation. The palette carries no fitted ellipses.
 
 ```cpp
 auto herb = life::plantae::floweringHerb(lineageId, .8);

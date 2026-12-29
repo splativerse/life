@@ -5,6 +5,13 @@
 
 namespace life {
 
+// Optional single-material groups for consumers that can approximate a
+// coherent piece. Sorted and disjoint. All source faces remain available.
+struct TriangleRange {
+    std::uint32_t first, count;
+    bool operator==(const TriangleRange&) const = default;
+};
+
 // Local metres, +Y up, with the ground contact at the origin. Triangle
 // indices and per-face colour indices are zero-based. Colours are linear RGB.
 struct Geometry {
@@ -15,6 +22,7 @@ struct Geometry {
     double trunkRadiusM = 0; // positive for a load-bearing stem with solid contact
     double heightM = 0, radiusM = 0; // maximum Y and maximum radial distance in XZ
     std::vector<float> translucency; // optional transmission per palette entry
+    std::vector<TriangleRange> pieces; // zero-based triangle indices
 };
 
 } // namespace life

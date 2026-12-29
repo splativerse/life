@@ -348,6 +348,15 @@ from the root ID picks the individuals. A shoot keeps its own ordinary
 tuft form even if its parent flowers. No roots, heights, soil cover or
 parent links change. The fixed patch API retains its base shapes.
 
+Pass `life::surface::Pieces::Include` as the third argument to
+`palette` or `select` to request optional groups of faces. Include
+this choice in the cache key for generated mesh resources. Each
+`Geometry::pieces` entry gives a zero-based first triangle and a count.
+Groups use one material each, occur in face order and never overlap.
+Keep the usual representation for ungrouped faces. The default omits
+groups. Both modes yield identical model keys, vertices, faces,
+materials and bounds.
+
 The height window and shares are illustrative. The shape depicts a
 flowering stage without predicting whether a plant flowers at this
 time of year. The host still decides which plants can establish and
