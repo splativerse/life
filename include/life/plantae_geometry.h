@@ -31,4 +31,19 @@ struct CompiledPlant {
 // placement, camera or random inputs. The result owns its replay inputs.
 CompiledPlant compile(const Snapshot&);
 
+inline constexpr int herbRevision = 1;
+
+// Shared upright flowering form for an already supported ground lineage.
+// Scope each organ key by the instance's root ID when placing this geometry.
+struct FloweringHerb {
+    std::string lineageId;
+    Geometry geometry;
+    std::vector<Tissue> tissues;
+    std::vector<std::array<float,3>> normals;
+    std::vector<OrganSpan> organs;
+};
+
+// Morphology only. Supply a prototype height in [0.025, 2] metres.
+FloweringHerb floweringHerb(const std::string& lineageId, double referenceHeightM);
+
 } // namespace life::plantae

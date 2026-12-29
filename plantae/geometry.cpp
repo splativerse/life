@@ -1,4 +1,5 @@
 #include <life/plantae_geometry.h>
+#include "architecture.h"
 #include "vector.h"
 #include <algorithm>
 #include <initializer_list>
@@ -42,6 +43,7 @@ struct Compiler {
     const Snapshot& plant;
     CompiledPlant& result;
     Geometry& mesh;
+    bool oneColorPerTissue = false;
 
     // Fit the 8-bit palette without merging tissues. Average linear tints
     // within 16 brightness bands per tissue.
@@ -53,7 +55,8 @@ struct Compiler {
     void pigment(Tissue tissue, Vec3 color) {
         const auto rgb = narrow(color);
         const auto peak = std::clamp(std::max({rgb[0],rgb[1],rgb[2]}),0.f,1.f);
-        auto& bin = bins[16*unsigned(tissue) + unsigned(15*std::sqrt(peak))];
+        const auto band = oneColorPerTissue ? 0u : unsigned(15*std::sqrt(peak));
+        auto& bin = bins[16*unsigned(tissue) + band];
         if (!bin.count) {
             bin.slot = std::uint8_t(mesh.colors.size());
             result.tissues.push_back(tissue);
@@ -228,17 +231,41 @@ struct Compiler {
         result.organs.push_back({part.site,start,mesh.triangles.size()-start});
     }
 };
+void emit(const Snapshot& plant, Compiler build) {
+    for (const auto& a : plant.axes) build.organ(a,!a.shed,&Compiler::shoot);
+    for (const auto& b : plant.blades) build.organ(b,!b.shed,&Compiler::blade);
+    for (const auto& b : plant.buds)
+        build.organ(b,b.visible,plant.recipe.reproduction == Reproduction::Flowers ? &Compiler::flower : &Compiler::fruit);
+}
 } // namespace
 
 CompiledPlant compile(const Snapshot& plant) {
     if (plant.rootId.empty() || plant.axes.empty()) throw std::invalid_argument("Missing plant root");
     CompiledPlant result{plant.rootId,plant.recipe,plant.current,plant.history,{},{},{},{}};
-    Compiler build{plant,result,result.geometry};
-    for (const auto& a : plant.axes) build.organ(a,!a.shed,&Compiler::shoot);
-    for (const auto& b : plant.blades) build.organ(b,!b.shed,&Compiler::blade);
-    for (const auto& b : plant.buds)
-        build.organ(b,b.visible,plant.recipe.reproduction == Reproduction::Flowers ? &Compiler::flower : &Compiler::fruit);
+    emit(plant,{plant,result,result.geometry});
     return result;
+}
+
+FloweringHerb floweringHerb(const std::string& lineageId, double referenceHeightM) {
+    if (lineageId.empty() || !(referenceHeightM >= .025 && referenceHeightM <= 2))
+        throw std::invalid_argument("A flowering herb needs a lineage and a reference height in [0.025, 2] m");
+    const auto skeleton = detail::herbSkeleton(lineageId);
+    CompiledPlant parts{};
+    auto& g = parts.geometry;
+    emit(skeleton,{skeleton,parts,g,true});
+    // Fit the Tuft trial crown envelope without widening narrower plants.
+    // Recompute float bounds and transform normals by the inverse transpose.
+    const double vertical = referenceHeightM/g.heightM;
+    const double lateral = std::min(vertical,.30*referenceHeightM/g.radiusM);
+    g.heightM = g.radiusM = 0;
+    for (auto& v : g.vertices) {
+        v = narrow({v[0]*lateral,v[1]*vertical,v[2]*lateral});
+        g.heightM = std::max(g.heightM,double(v[1]));
+        g.radiusM = std::max(g.radiusM,std::hypot(double(v[0]),double(v[2])));
+    }
+    for (auto& n : parts.normals)
+        n = narrow(unit({n[0]/lateral,n[1]/vertical,n[2]/lateral}));
+    return {lineageId,std::move(g),std::move(parts.tissues),std::move(parts.normals),std::move(parts.organs)};
 }
 
 } // namespace life::plantae

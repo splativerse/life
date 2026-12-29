@@ -42,10 +42,27 @@ The indexed mesh uses the original root frame and metres. Use its measured heigh
 
 The [construction notes](outputs.md) describe the swept stems, bent and twisted blades, petals, discs, stamens and fruit. Treat each blade or petal as one sheet visible from either side. Normals come from the final triangles. The compiler omits faces that collapse at float precision. It groups linear tints into 16 brightness bands per tissue to fit the Life palette. It leaves the reference viewer's extra vertex lighting out of the materials. Leaf transmission of 0.58 and petal transmission of 0.38 are illustrative choices. Other tissues are opaque.
 
+## Share a flowering form across a lineage
+
+For a host that already knows which mature roots can flower, `floweringHerb` builds a flexible prototype directly from a stable lineage ID and a reference height. It uses the same native shoot, blade, bud and mesh construction as a full specimen. Link `life_plantae` and include [life/plantae_geometry.h](../include/life/plantae_geometry.h).
+
+```cpp
+auto herb = life::plantae::floweringHerb(lineageId, .8);
+double scale = supportedHeightM / herb.geometry.heightM;
+```
+
+Compile once per lineage and reference height. Scale uniformly about each accepted root using the host's supported height. For replay keep `herbRevision`, `growthRevision` and `geometryRevision` with the cache key. Use the instance root ID together with each organ's birth key to distinguish instances. An empty ID or a reference height outside 0.025–2 metres throws `std::invalid_argument`.
+
+Revision 1 draws the habit, stem, blade dimensions, colour and petal count from the lineage ID. It shows one upright shoot with a terminal flower. The stem, blade, petal and pollen each use one material. The trunk radius remains zero. The horizontal radius stays within 30% of height, the crown allowance in the example tuft trial. Across the 256 test lineages at 0.8 m, radii ranged from 0.141 to 0.240 m and the largest mesh had 1,211 triangles.
+
+The host supplies eligibility, maturity, flowering state and scale. This shape supplies no observations of the atmosphere, soil, light, season, resources or physiological response. It bypasses `express` and seasonal conditioning. Use `grow` followed by `compile` when those inputs are available. The helper leaves pool generation, placement and the standard prototype palette unchanged.
+
+## Check the native implementation
+
 Run from the Life checkout after the [normal configure step](../README.md#try-a-site).
 
 ```sh
-cmake --build build --target plantae_test plantae_growth_test plantae_geometry_test
+cmake --build build --target plantae_test plantae_growth_test plantae_geometry_test plantae_herb_test
 ctest --test-dir build -R plantae -V
 ```
 

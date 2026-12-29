@@ -331,6 +331,28 @@ library. Reserve `prototypeOf(entity)` for deciding which shape to use
 after placement. Revision 2 keeps the original tuft geometry and adds
 three woody forms. The generated pool has 24 tuft and 18 woody prototypes.
 
+### Streamed vegetation
+
+Link `life_surface` and include [life/surface.h](include/life/surface.h)
+for the extended palette. A consumer can enumerate
+`life::surface::palette(lineage, revision)` once, then call
+`life::surface::select(entity, revision)` after establishment.
+Cache by `modelKey()`, variant and revision. Pass the **original**
+lineage ID to the generator. This preserves the biological identity when
+two shapes share a lineage. Revision 2 replays the base forms above.
+
+Revision 3 adds a [flowering herb](plantae/README.md) to each ground
+tuft lineage. Only established primary roots from 0.15 through 1.60 m
+can use it. Each lineage has a stable share from 2 to 8 in 64. A draw
+from the root ID picks the individuals. A shoot keeps its own ordinary
+tuft form even if its parent flowers. No roots, heights, soil cover or
+parent links change. The fixed patch API retains its base shapes.
+
+The height window and shares are illustrative. The shape depicts a
+flowering stage without predicting whether a plant flowers at this
+time of year. The host still decides which plants can establish and
+how tall each grows. The geometry uses no assumed atmospheric mixture.
+
 ### Tufts
 
 To inspect a tuft directly, call

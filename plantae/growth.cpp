@@ -1,4 +1,5 @@
 #include <life/plantae_growth.h>
+#include "architecture.h"
 #include "vector.h"
 #include <algorithm>
 #include <cmath>
@@ -51,14 +52,16 @@ struct Growth {
     const Expression& e;
     const int roots, maxOrder;
     const double phase, barrel;
-    Vec3 green, bark;
+    Vec3 green{}, bark{};
 
     Growth(Snapshot& snapshot, double angle)
         : plant(snapshot), p(plant.recipe), e(plant.expression),
           roots(1 + int(std::round(12 * std::pow(1 - e.habit, 2)))),
           maxOrder(e.branch < .09 ? 0 : e.branch < .32 ? 1 : e.branch < .59 ? 2 : 3),
           phase(angle),
-          barrel(std::pow(e.succulent, 10) * (1 - .84 * heightFactor())) {
+          barrel(std::pow(e.succulent, 10) * (1 - .84 * heightFactor())) {}
+
+    void pigmentFromConditions() {
         constexpr unsigned pigments[] = {5472556, 12741659, 9451351, 4405076};
         green = linear(pigments[int(p.pigment)]);
         if (p.pigment == Pigment::Chlorophyll) {
@@ -270,9 +273,64 @@ Snapshot grow(std::string rootId, const Recipe& p, Resources current, std::optio
     Snapshot plant{std::move(rootId), p, current, history, express(p, current, history), {}, {}, {}};
     Stream draws{p.seed};
     Growth growth(plant, draws()*pi*2);
+    growth.pigmentFromConditions();
     growth.primaries(draws);
     growth.buds();
     growth.condition();
+    return plant;
+}
+
+Snapshot detail::herbSkeleton(const std::string& lineageId) {
+    // A fixed byte fold keeps the morphology stream independent of the host,
+    // placement and the implementation of std::hash.
+    std::uint32_t seed = 2166136261u;
+    for (unsigned char c : lineageId) seed = (seed ^ c)*16777619u;
+    Stream traits{seed ^ 0x71b82c53u};
+    Snapshot plant{};
+    plant.rootId = lineageId;
+    auto& p = plant.recipe;
+    p.seed = traits.next();
+    p.stature = 1;
+    p.pigment = Pigment::Chlorophyll;
+    p.extension = Extension::Upright;
+    p.reproduction = Reproduction::Flowers;
+
+    // One primary, one terminal flower. These dimensionless shape controls
+    // bypass express(), seasonal conditioning and all habitat inputs.
+    auto& e = plant.expression;
+    e.habit = .82 + .16*traits();
+    e.wood = .10 + .19*traits();
+    e.blade = .16 + .41*traits();
+    e.width = e.blade*(.75 + .35*traits());
+    e.reach = 1;
+    e.lift = .87 + .12*traits();
+    e.potentialEnergy = .2 + .8*traits(); // foliage density control only
+    Stream draws{p.seed};
+    Growth growth(plant, draws()*pi*2);
+    growth.green = mix(linear(0x33763c),linear(0x85a636),traits());
+    growth.bark = mix(growth.green,linear(0x71542c),traits()*.45);
+    growth.primaries(draws);
+    growth.buds();
+    // Reserve the top four internodes for the terminal flower. Even an
+    // upturned blade must end below the downward edge of a tilted petal.
+    const auto& stem = plant.axes.front();
+    const auto& bud = plant.buds.front();
+    const auto& axis = bud.direction;
+    // The petal extends one size radially and at most .48 across.
+    const double drop = std::hypot(1.,.48)*std::hypot(axis.x,axis.z)*bud.size;
+    const double ceiling = stem.points.back().y - drop - .055*e.reach;
+    const double compactness = .48 + .36*traits();
+    for (auto& blade : plant.blades) {
+        blade.site.node = int(std::round(double(blade.site.node)*(bud.site.node-4)/bud.site.node));
+        const double room = ceiling - stem.points[blade.site.node].y;
+        if (!(room > 0)) throw std::logic_error("Missing space for flowering stem");
+        // Bending lowers the midrib. A twisted edge can rise by the
+        // combined blade half-width and its maximum .36-width curl.
+        const double rise = blade.length*std::max(0.,blade.direction.y) + std::hypot(1.,.36)*blade.halfWidth;
+        const double scale = std::min(compactness,room/rise);
+        blade.length *= scale;
+        blade.halfWidth *= scale;
+    }
     return plant;
 }
 
