@@ -22,10 +22,30 @@ Use the host's stable root ID together with `site.key` for identity. Each birth 
 
 [life/plantae.h](../include/life/plantae.h) also exposes `validate(recipe)` and `express(recipe, current, history)` for callers that only need environmental response. Both `express` and `grow` take optional current and historical resource observations. Each has a light transmission in [0, 1] and a finite additive water adjustment. The solo experiment uses full transmission and zero adjustment. Structure uses the supplied history, falling back to current resources. Active energy responds to current conditions, dormancy and damage. Unsupported controls or resources and empty root IDs throw `std::invalid_argument`. Validate external seeds before converting them to `std::uint32_t`.
 
+## Compile close geometry
+
+Include [life/plantae_geometry.h](../include/life/plantae_geometry.h) and link the same `life_plantae` target. Pass the complete snapshot from `grow`. The compiler takes no new random draws.
+
+```cpp
+auto plant = compile(summer);
+const life::Geometry& mesh = plant.geometry;
+const auto& organ = plant.organs.at(summer.axes.size()); // first blade
+if (organ.triangleCount) {
+    auto material = mesh.materials.at(organ.firstTriangle);
+    auto tissue = plant.tissues.at(material);
+    auto normal = plant.normals.at(organ.firstTriangle);
+}
+auto rebuilt = compile(grow(plant.rootId, plant.recipe, plant.current, plant.history));
+```
+
+The indexed mesh uses the original root frame and metres. Use its measured height and horizontal radius for bounds. Requested stature controls growth, so the resulting height can differ. The compiler leaves trunk collision radius at zero. Each organ records its original attachment and a contiguous triangle range. Shed axes, shed blades and hidden buds keep empty ranges. Look up the parent in the complete axis array, including shed axes. Keep `recipeRevision`, `growthRevision` and `geometryRevision` with persistent replay inputs.
+
+The [construction notes](outputs.md) describe the swept stems, bent and twisted blades, petals, discs, stamens and fruit. Treat each blade or petal as one sheet visible from either side. Normals come from the final triangles. The compiler omits faces that collapse at float precision. It groups linear tints into 16 brightness bands per tissue to fit the Life palette. It leaves the reference viewer's extra vertex lighting out of the materials. Leaf transmission of 0.58 and petal transmission of 0.38 are illustrative choices. Other tissues are opaque.
+
 Run from the Life checkout after the [normal configure step](../README.md#try-a-site).
 
 ```sh
-cmake --build build --target plantae_test plantae_growth_test
+cmake --build build --target plantae_test plantae_growth_test plantae_geometry_test
 ctest --test-dir build -R plantae -V
 ```
 
@@ -33,13 +53,13 @@ For an independent C++20 check without Latentverse or Python, compile the source
 
 ```sh
 mkdir -p build
-c++ -std=c++20 -Iinclude plantae/expression.cpp plantae/growth.cpp tests/plantae_growth.cpp -o build/plantae-standalone
+c++ -std=c++20 -Iinclude plantae/expression.cpp plantae/growth.cpp plantae/geometry.cpp tests/plantae_geometry.cpp -o build/plantae-standalone
 build/plantae-standalone
 ```
 
 The native checks cover validation, resource history, season, replay and birth keys. When Python 3.9 or later is available at configure time, `plantae-reference` also reads the independent fixtures. It compares state, counts and sampled attachment indices exactly for all 87 specimens. Reach, daylight, energy, last shoot tip, first blade measurements and first bud location use absolute or relative tolerance 10⁻¹² for double precision math across libraries. It reports both maximum errors, excluding zero references from relative error. The 2,582 sweep cells check layout digests, valid response ranges and attachment invariants. The sweeps have no captured growth landmarks.
 
-This is a specimen replay. World binding, establishment, hydraulic and mechanical limits, neighborhood competition, detritus, mesh generation and optical summaries remain separate work. A host must preserve missing site evidence and resolve its own supported inputs before using this model.
+The geometry test checks root-relative bounds, finite unit normals, organ ranges and replay. The reference check also compares full triangle counts per group for all 87 specimens. Matching those counts leaves vertex-level and visual comparisons open. World binding, establishment, hydraulic and mechanical limits, neighborhood competition, detritus and optical summaries remain separate work. A host must preserve missing site evidence and resolve its own supported inputs before using this model.
 
 ## Start with a flowering meadow
 
@@ -151,6 +171,6 @@ With a separate checkout of the reference program and its dependencies installed
 ## Port status and next steps
 
 1. The standalone native tests cover explicit recipes, seasonal response, deterministic birth order and attachment landmarks. Next expose the resolved inputs through a separately selectable graph provider.
-2. Reproduce close geometry, material groups, neighbor competition and the detritus balance. Preserve the existing world, lineage and root IDs. Never let viewing distance or geometry limits change seed consumption.
+2. Full meshes matched the reference triangle counts by group across 87 specimens. Mean silhouette overlap over three views was 99.96% for Meadow blooms, 100% for Barrel cactus, 99.93% for Twining vine and 99.98% for Grandidier’s baobab. The [illustrated comparison](https://github.com/splativerse/splativerse/blob/main/docs/reference/milestone-6.md#native-plants-at-close-range) uses CPU projections. Ray lighting, neighbor competition and the detritus balance remain open. Preserve the existing world, lineage and root IDs. Never let viewing distance or geometry limits change seed consumption.
 3. Supply optical groups from the same snapshot. The [Meadow blooms experiment](https://github.com/splativerse/splativerse/issues/40#issuecomment-8172849957) used 151 fitted blades, 162 analytic stem segments and 90 flower pieces. The 403 records grouped into 35 shoot, 12 main-stem or three whole-plant summaries by material. Only the blade fits used a learned model. Retain children or regenerate from the recipe. Coarse summaries alone cannot recover the plant.
 4. Compare the same approach, pause, retreat and restart on sparse and dense ground through the ordinary launcher. Measure silhouette, gaps, moving shade, frame time and memory. Resolve the beaded stems and premature gap closure before choosing projected thresholds. Check leafless plants independently. No neural model is required to reproduce a specimen.

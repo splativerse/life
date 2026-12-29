@@ -37,9 +37,16 @@ def landmarks(case):
             *(case["firstBud"] or [])]
 
 
-def main(expression, growth):
+def main(expression, growth, geometry):
     cases = records("specimens.jsonl")
     rows = [row(specimen(r["study"], r["seed"], r["patch"])) for r in cases]
+    groups = ("Shoots", "Standing dead wood", "Clonal stems", "Spines", "Blades", "Reproductive organs")
+    for i, line in enumerate(replay(geometry, rows)):
+        counts = list(map(int, line.split()))
+        expected = [cases[i]["full"].get(key, 0) for key in groups]
+        if counts != expected:
+            raise ValueError(f"case {i+1} full mesh groups: {counts} vs {expected}")
+    print(f"Matched full mesh triangle counts by group for {len(cases)} specimens.")
     check()
     for layout in records("arrays.jsonl"):
         base = specimen(layout["study"], CATALOG["seed"], {})

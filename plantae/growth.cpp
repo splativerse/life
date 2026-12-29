@@ -1,4 +1,5 @@
 #include <life/plantae_growth.h>
+#include "vector.h"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -24,15 +25,10 @@ struct Stream {
     double operator()() { return next() * 0x1p-32; }
 };
 
-Vec3 operator+(Vec3 a, Vec3 b) { return {a.x+b.x, a.y+b.y, a.z+b.z}; }
-Vec3 operator-(Vec3 a, Vec3 b) { return {a.x-b.x, a.y-b.y, a.z-b.z}; }
-Vec3 operator*(Vec3 a, double t) { return {a.x*t, a.y*t, a.z*t}; }
+using namespace detail;
 double unit(double x) { return std::clamp(x, 0., 1.); }
 template<class T>
 T mix(T a, T b, double t) { return a + (b-a)*t; }
-Vec3 cross(Vec3 a, Vec3 b) {
-    return {a.y*b.z - a.z*b.y, a.z*b.x - a.x*b.z, a.x*b.y - a.y*b.x};
-}
 Vec3 normalized(Vec3 a) {
     const double length = std::sqrt(a.x*a.x + a.y*a.y + a.z*a.z);
     return length == 0 ? a : a*(1/length);
@@ -47,14 +43,6 @@ Vec3 around(Vec3 dir, double angle, double azimuth) {
 }
 Vec3 tangent(const Axis& axis, int node) {
     return normalized(axis.points[node] - axis.points[node-1]);
-}
-
-Vec3 linear(unsigned rgb) {
-    const auto channel = [](unsigned packed) {
-        const double c = (packed & 255) / 255.;
-        return c < .04045 ? c / 12.92 : std::pow((c + .055) / 1.055, 2.4);
-    };
-    return {channel(rgb >> 16), channel(rgb >> 8), channel(rgb)};
 }
 
 struct Growth {
