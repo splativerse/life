@@ -296,11 +296,21 @@ if (count.status == graph::Status::Available) {
 Use the original stable IDs and the local patch axes. The numeric fields
 are east and north offsets in metres, turn in degrees in [0, 360) and
 positive height in metres. The final flag records density. Primary roots
-have an empty parent ID. A shoot must name a primary in this patch with
-the same lineage, form and stratum. Input order is preserved by
+have an empty parent ID. A shoot must name a primary with the same
+lineage, form and stratum. Input order is preserved by
 `entities()`. `find(id)` returns a pointer valid for the snapshot's
 lifetime, or null for an absent ID. The host supplies the pool ID and
 ensures the lineage belongs to it.
+
+When a shoot crosses a patch boundary, pass an optional fourth argument
+of type `life::ExternalParents` to the receiving population. Map the
+primary ID to its owning patch key, lineage ID, form and stratum observed
+at the source. The owner key is opaque to Life. Look up a missing local
+parent in `population->externalParents`, then query the owning patch for
+its placement. Life checks the supplied traits and rejects a primary
+claimed both locally and externally. An undeclared parent still fails.
+Each patch counts and indexes only the roots and shoots it owns.
+The index borrows immutable IDs and expires with the snapshot.
 
 Register the provider only for a resolved patch. A known empty patch
 returns zero. Omitting the provider gives `Missing`. The query must

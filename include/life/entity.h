@@ -1,5 +1,6 @@
 #pragma once
 #include <life/community.h>
+#include <string_view>
 #include <unordered_map>
 
 namespace life {
@@ -14,16 +15,29 @@ struct Entity {
     bool dense;
 };
 
+// A primary observed in another patch. The host supplies its stable owner
+// key and traits. A reference carries no placement and adds no local root.
+struct ExternalPrimary {
+    std::string owner, lineageId;
+    Form form;
+    Stratum stratum;
+};
+using ExternalParents = std::unordered_map<std::string,ExternalPrimary>;
+
 class Population {
 public:
     const graph::Point origin;
     const std::string poolId;
-    Population(graph::Point origin, std::string poolId, std::vector<Entity> entities);
+    const ExternalParents externalParents;
+    Population(graph::Point origin, std::string poolId, std::vector<Entity> entities,
+               ExternalParents external = {});
+    Population(const Population&);
     const std::vector<Entity>& entities() const { return roots; }
     const Entity* find(const std::string& id) const;
 private:
+    // Keys borrow the immutable IDs. Rebuild the index on a snapshot copy.
     const std::vector<Entity> roots;
-    const std::unordered_map<std::string, std::size_t> byId;
+    const std::unordered_map<std::string_view, std::size_t> byId;
 };
 
 // Bind one resolved patch. Only a request at its original sample point

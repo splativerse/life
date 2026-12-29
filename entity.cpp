@@ -9,7 +9,7 @@ namespace {
 auto indexRoots(const graph::Point& at, const std::string& pool, const std::vector<Entity>& roots) {
     detail::validatePoint(at);
     if (pool.empty()) throw std::invalid_argument("Supply a population's lineage pool ID");
-    std::unordered_map<std::string,std::size_t> index;
+    std::unordered_map<std::string_view,std::size_t> index;
     index.reserve(roots.size());
     for (std::size_t i=0; i<roots.size(); ++i) {
         const auto& e = roots[i];
@@ -32,18 +32,28 @@ bool samePoint(const graph::Point& a, const graph::Point& b) {
 }
 } // namespace
 
-Population::Population(graph::Point at, std::string pool, std::vector<Entity> entities)
-    : origin(std::move(at)), poolId(std::move(pool)), roots(std::move(entities)),
+Population::Population(graph::Point at, std::string pool, std::vector<Entity> entities, ExternalParents external)
+    : origin(std::move(at)), poolId(std::move(pool)), externalParents(std::move(external)), roots(std::move(entities)),
       byId(indexRoots(origin,poolId,roots)) {
     // Resolve links after indexing so the host may supply any traversal order.
+    for (const auto& [id,parent] : externalParents)
+        if (id.empty() || parent.owner.empty() || parent.lineageId.empty() || find(id))
+            throw std::invalid_argument("Expected a distinct external primary with an owner and lineage");
     for (const auto& child : roots) {
         if (child.parentId.empty()) continue;
-        const auto* parent = find(child.parentId);
-        if (!parent || !parent->parentId.empty() || parent->lineageId != child.lineageId ||
-            parent->form != child.form || parent->stratum != child.stratum)
-            throw std::invalid_argument("A shoot needs a matching primary root in this population");
+        const auto matches = [&](const auto& parent) {
+            return parent.lineageId == child.lineageId && parent.form == child.form && parent.stratum == child.stratum;
+        };
+        if (const auto* parent = find(child.parentId)) {
+            if (parent->parentId.empty() && matches(*parent)) continue;
+        } else if (auto it = externalParents.find(child.parentId); it != externalParents.end() && matches(it->second))
+            continue;
+        throw std::invalid_argument("A shoot needs a matching local or external primary root");
     }
 }
+
+Population::Population(const Population& other)
+    : Population(other.origin,other.poolId,other.roots,other.externalParents) {}
 
 const Entity* Population::find(const std::string& id) const {
     const auto it = byId.find(id);

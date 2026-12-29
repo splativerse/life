@@ -69,6 +69,32 @@ int main() try {
     const auto& zero = bare.inspect(room,"life.population");
     CHECK(zero.status==Status::Available && zero.value.number==0 && zero.value.whole);
 
+    // The primary lives in a neighbour and contributes no second record.
+    const ExternalParents links{{root.id,{other,root.lineageId,root.form,root.stratum}}};
+    graph::Providers border;
+    const auto copied = [&] {
+        const Population source(at,"local",{shoot},links);
+        return std::make_shared<const Population>(source);
+    }();
+    registerPopulation(border,2,copied);
+    graph::Sample edge(g,border,at);
+    const auto& one = edge.inspect(room,"life.population");
+    CHECK(one.value.whole==copied && one.value.number==1);
+    const auto* child = copied->find(shoot.id);
+    CHECK(child && !copied->find(child->parentId));
+    CHECK(copied->externalParents.at(child->parentId).owner==other);
+    CHECK(patch->find(child->parentId)->lineageId==child->lineageId);
+    rejects([&]{ Population(at,"local",{root,shoot},links); });
+    auto badLink = [&](auto change) {
+        auto altered = links;
+        change(altered.at(root.id));
+        rejects([&]{ Population(at,"local",{shoot},altered); });
+    };
+    badLink([](auto& p){ p.owner.clear(); });
+    badLink([](auto& p){ p.lineageId="other"; });
+    badLink([](auto& p){ p.form=Form::Pole; });
+    badLink([](auto& p){ p.stratum=Stratum::Canopy; });
+
     rejects([&]{ Population(at,"",{}); });
     rejects([&]{ auto p=at; p.reality.clear(); Population(p,"local",{}); });
     rejects([&]{ Population(at,"local",{root,root}); });
