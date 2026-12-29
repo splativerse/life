@@ -31,7 +31,9 @@ struct Stream {
 } // namespace
 
 std::vector<Placement> place(const GrowthReport& growth, const std::string& cellId,
-                             double widthM, int canopyLimit, int groundLimit) {
+                             double widthM, int canopyLimit, int groundLimit, int revision) {
+    if (revision != 2 && revision != placementRevision)
+        throw std::invalid_argument("Unsupported placement revision");
     const auto& count = growth.viable.value;
     if (growth.viable.status != graph::Status::Available || !count.is() || count.isText ||
         !count.list.empty() || count.number != double(growth.shapes.size()))
@@ -48,15 +50,19 @@ std::vector<Placement> place(const GrowthReport& growth, const std::string& cell
     std::array<Queue,2> streams{Queue(later),Queue(later)};
     const auto cell = graph::keyed(graph::keyed(1,"life.placement"),cellId);
     std::unordered_set<std::string_view> seen;
+    const auto radiusOf = [revision](const GrowthShape& s) {
+        return s.form == Form::Tuft ? std::max(tuftRadiusM,s.crownRadiusM)
+                                    : s.crownRadiusM * (revision == 2 ? 1. : std::sqrt(s.meanAreaRatio));
+    };
     double smallest = widthM;
     for (const auto& s : growth.shapes)
-        if (s.stratum == Stratum::Canopy) smallest = std::min(smallest,s.crownRadiusM);
+        if (s.stratum == Stratum::Canopy) smallest = std::min(smallest,radiusOf(s));
     for (std::size_t i=0; i<growth.shapes.size(); ++i) {
         const auto& s = growth.shapes[i];
         if (s.lineageId.empty() || !seen.insert(s.lineageId).second || !(s.fraction > 0 && s.fraction <= 1)
-            || !std::isfinite(s.crownRadiusM) || s.crownRadiusM <= 0)
+            || !std::isfinite(s.crownRadiusM) || s.crownRadiusM <= 0 || !(s.meanAreaRatio > 0 && s.meanAreaRatio <= 1))
             throw std::invalid_argument("Invalid lineage, projected cover or crown radius");
-        const double radius = s.form == Form::Tuft ? std::max(tuftRadiusM,s.crownRadiusM) : s.crownRadiusM;
+        const double radius = radiusOf(s);
         const double ratio = widthM / radius;
         const double expected = s.fraction * ratio * ratio / std::numbers::pi;
         if (!std::isfinite(expected)) throw std::invalid_argument("Placement density outside numeric range");

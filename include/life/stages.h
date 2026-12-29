@@ -28,6 +28,8 @@ struct GrowthShape {
     double fraction; // original projected cover in this stratum
     double heightM, crownRadiusM;
     Budget budget;
+    // Mean plan area over supported sizes, relative to the mature crown.
+    double meanAreaRatio = 1.;
 };
 struct GrowthTrial {
     Plant plant;

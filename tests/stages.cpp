@@ -94,12 +94,15 @@ int main() try {
                 const auto sized = resolveGrowth(one,report->site,individual);
                 CHECK(sized.shapes.size()==1 && sized.shapes[0].crownRadiusM<=shape.crownRadiusM);
                 CHECK(woodyHeight(sized,sized.shapes[0],id)==sized.shapes[0].heightM);
+                CHECK(sized.shapes[0].meanAreaRatio==1.);
             }
             const double shortest = assumptions.heightFractions.front()*one.members[0].lineage.potentialHeightM;
+            CHECK(std::abs(projected/256-shape.meanAreaRatio)<.08);
             CHECK(*heights.begin()>=shortest);
             CHECK(*heights.rbegin()>.98*shape.heightM);
             if (shortest<.3*shape.heightM) {
                 CHECK(heights.size()>200 && *heights.begin()<.5*shape.heightM);
+                CHECK(std::abs(shape.meanAreaRatio-.72)<1e-9);
                 CHECK(projected/256>.64 && projected/256<.80);
             }
         }

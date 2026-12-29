@@ -182,14 +182,19 @@ patch axes in metres from the cell centre. Each lies in [−8, 8) here.
 the axes and maps roots onto its surface.
 
 - Pass a stable cell ID including world, grid revision and cell coordinates.
-  Placement revision 2 retains the revision 1 keys by cell, stratum, lineage and
+  Placement revision 3 retains the revision 1 keys by cell, stratum, lineage and
   slot. Reordering a report preserves IDs and transforms. Reducing either
   limit keeps the first accepted roots in that layer. Both layers share
   the same spacing check even when one layer is hidden.
 - The expected number of trials per lineage is its projected cover times
-  cell area divided by circular crown area. A fractional trial gets a
-  deterministic draw. Tufts use at least 0.25 m radius for this estimate
-  to represent clumps. The original growth shape is unchanged.
+  cell area divided by mean circular crown area. For woody plants,
+  `GrowthShape::meanAreaRatio` accounts for the size draw above and the
+  shortest supported trial. A stand with a full range of sizes budgets
+  72% of mature area per root. A single passing size uses 100%. The
+  measured height limit and crown radius stay unchanged. Pass revision
+  2 as the last argument of `place` to replay mature-area placement.
+  A fractional trial gets a deterministic draw. Tufts use at least
+  0.25 m radius to represent clumps.
 - Canopy candidates that pass their density draw compete for the limited
   slots in proportion to projected cover. For example, a broad tree and
   a hundred narrow trees can have equal cover. Ordering by stem count

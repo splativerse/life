@@ -37,7 +37,7 @@ int main() try {
     // One broad crown and 100 narrow ones have equal projected cover.
     // Under a six-stem budget the broad root should survive in nearly
     // every cell. A rare broad lineage still needs to pass its own draw.
-    CHECK(placementRevision==2);
+    CHECK(placementRevision==3);
     auto grove = g;
     grove.shapes[0].crownRadiusM = .4;
     grove.shapes[1].crownRadiusM = 4.;
@@ -102,6 +102,15 @@ int main() try {
 
     GrowthReport single{1.,{{"garden/a",Form::Pole,Stratum::Canopy,std::numbers::pi/256.,10.,1.,{}}},{},{}};
     CHECK(place(single,cell,16,20,20).size()==1);
+    const auto mature = place(single,cell,16,20,20);
+    single.shapes[0].meanAreaRatio = .72;
+    double area = 0;
+    for (int i=0; i<1024; ++i)
+        area += .72 * place(single,"mixed/"+std::to_string(i),16,20,20).size();
+    CHECK(std::abs(area/1024-1)<.04);
+    CHECK(same(mature.front(),place(single,cell,16,20,20).front()));
+    CHECK(place(single,cell,16,20,20,2).size()==1);
+    single.shapes[0].meanAreaRatio = 1.;
     single.shapes[0].crownRadiusM = 2.;
     // Four times the crown area gives a quarter of a trial per cell.
     int count=0;

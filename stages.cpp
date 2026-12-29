@@ -16,6 +16,15 @@ GrowthScenario exampleGrowthScenario() {
 }
 
 namespace {
+constexpr double sizeRange = .7;
+// Integrate max(floor, 1 - sizeRange*u³)² for a uniform size draw.
+// Above the crossing u the shortest passing trial sets the height.
+double meanAreaRatio(double floor) {
+    const double u = std::cbrt(std::clamp((1.-floor)/sizeRange,0.,1.));
+    const double d = sizeRange*u*u*u;
+    return u*(1.-d/2.+d*d/7.) + (1.-u)*floor*floor;
+}
+
 bool positive(double v) { return std::isfinite(v) && v > 0; }
 bool nonnegative(double v) { return std::isfinite(v) && v >= 0; }
 bool fraction(double v) { return v > 0 && v <= 1; }
@@ -86,6 +95,7 @@ GrowthReport resolveGrowth(const Community& community, const GrowthSite& site, c
             !fraction(form.frontalFraction) || !fraction(form.crownLeverRatio) || !positive(form.crownDrag))
             return absent(Status::Unsupported,"Invalid growth geometry for " + line.id);
         const auto first = out.trials.size();
+        double shortest = line.potentialHeightM;
         for (double part : scenario.heightFractions) {
             auto& stage = out.trials.emplace_back(trial(community.point,line,site,scenario,form,
                                                         part * line.potentialHeightM));
@@ -94,12 +104,14 @@ GrowthReport resolveGrowth(const Community& community, const GrowthSite& site, c
                 out.viable.resolutionM = std::max(out.viable.resolutionM.value_or(0.),*answer.resolutionM);
             // One unresolved trial leaves the tallest viable stage unknown.
             if (answer.status != Status::Available) return absent(answer.status,answer.value.none);
+            if (answer.value.number) shortest = std::min(shortest,stage.plant.heightM);
         }
         for (size_t i = out.trials.size(); i > first; --i) {
             const auto& stage = out.trials[i-1];
             if (!stage.check.supported.value.number) continue;
             out.shapes.push_back({line.id,line.form,line.stratum,member.fraction,
-                                  stage.plant.heightM,stage.crownRadiusM,*stage.check.budget});
+                                  stage.plant.heightM,stage.crownRadiusM,*stage.check.budget,
+                                  line.form == Form::Tuft ? 1. : meanAreaRatio(shortest/stage.plant.heightM)});
             break;
         }
     }
@@ -122,6 +134,6 @@ double woodyHeight(const GrowthReport& report, const GrowthShape& shape, const s
     // as h³ and anchorage as h². Shrinking a passing plant is safe.
     const auto key = graph::keyed(woodyHeightRevision,"life.woodyHeight");
     const double u = double(graph::keyed(key,rootId) >> 11) * 0x1p-53;
-    return std::max(shortest,shape.heightM*(1.-.7*u*u*u));
+    return std::max(shortest,shape.heightM*(1.-sizeRange*u*u*u));
 }
 } // namespace life
