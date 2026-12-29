@@ -4,6 +4,7 @@ Start with
 [the community provider](README.md). Keep independently selectable providers
 for living entities and their local requirements.
 
+- For the Plantae port, start with [the reconstruction guide](plantae/README.md). Check the reference recipes and attachment identities before mesh or splat comparisons. Keep the optional JavaScript capture outside the production build. Review any change to the reference data independently of the implementation under test.
 - Query site conditions in the supplied frame at a stated time and
   footprint. Preserve unknown values. A habitat and a planet can supply
   the same requirements through different modules.

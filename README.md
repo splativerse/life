@@ -2,6 +2,8 @@
 
 Life supplies optional [Splativerse](https://github.com/splativerse/splativerse) modules for living things. The first provider estimates ground and canopy cover for rooted, water-dependent vegetation. It works on a habitat with no planet, display or graphics device.
 
+[Plantae reconstruction guide](plantae/README.md) preserves the 24 inputs, growth rules, seasonal behavior and test cases for the proposed plant module.
+
 ## Try a site
 
 Check out [Latentverse](https://github.com/splativerse/latentverse) beside Life, or pass its checkout with `-DLATENTVERSE=...`. Use CMake and a C++20 compiler.

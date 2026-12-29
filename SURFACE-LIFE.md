@@ -4,6 +4,8 @@ Proposed module contracts · 28 December 2026 · [Integration tree](https://gith
 
 The [optional world scenario](README.md#choose-a-world-occurrence-scenario), [community provider](README.md#bind-a-site), [growth checks](README.md#check-a-vascular-growth-stage), [root placement](README.md#place-roots-in-a-metric-cell) and [tuft morphology](README.md#generate-a-rooted-tuft) implement the first parts of this design. The host supplies a stable spatial grid and resolves ground contact. Variations of water-dependent, carbon-based life are in scope. Other chemistries have no implementation or occurrence rules in this iteration.
 
+The [Plantae design record](plantae/README.md) specifies the next plant module and its reference cases. Existing population and placement providers retain responsibility for establishment and stable roots.
+
 ## Two questions at every site
 
 1. What could the local environment support?
