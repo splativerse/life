@@ -1,8 +1,8 @@
 # Life
 
-Life supplies optional [Splativerse](https://github.com/splativerse/splativerse) modules for living things. The first provider estimates ground and canopy cover for rooted, water-dependent vegetation. It works on a habitat with no planet, display or graphics device.
+Life models vegetation for [Splativerse](https://github.com/splativerse/splativerse). Give it the temperature, moisture, light, and rooting conditions at a site to estimate ground and canopy cover. You can run the model on a single habitat without generating a planet or opening a graphics window.
 
-[Plantae](plantae/README.md#grow-a-native-specimen) is an independent C++20 target for explicit plant recipes. Inspect shoots, blades and flower sites through seasonal changes. The standard community provider and saved populations are unchanged.
+To study one plant through the seasons, use [Plantae](plantae/README.md#grow-a-native-specimen). This independent C++20 target builds shoots, blades, and flower sites from a plant recipe. It works separately from the community model and saved populations.
 
 ## Try a site
 
@@ -16,7 +16,15 @@ build/life_probe --schema
 build/life_probe garden 1 42 0 0 0 0 4 2 established 294 .65 180 .8
 ```
 
-The probe takes `WORLD REVISION SEED X_M Y_M Z_M SECONDS RADIUS_M RESOLUTION_M OCCUPANCY TEMP_K MOISTURE LIGHT_WM2 ROOTING`. The example uses a four-metre radius and a two-metre filter width. It reports about 68% ground cover and 40% canopy cover. The two layers can overlap. Change `garden` to `second` for another pool with the same conditions. Try `sterile` or `unknown` in place of `established`, or quote `'?'` in place of a measurement.
+The example samples a site with a four-metre radius and a two-metre filter. Expect about 68% ground cover and 40% canopy cover. The percentages can add up to more than 100% because the layers overlap.
+
+Change `garden` to `second` to compare two species pools under the same conditions. Try `sterile` or `unknown` instead of `established`, or quote `'?'` to omit a measurement.
+
+The probe accepts these arguments in order.
+
+```text
+WORLD REVISION SEED X_M Y_M Z_M SECONDS RADIUS_M RESOLUTION_M OCCUPANCY TEMP_K MOISTURE LIGHT_WM2 ROOTING
+```
 
 These are explicit habitat inputs. The example supplies occupancy. The separate world module below can supply scenario occupancy for a generated world.
 
