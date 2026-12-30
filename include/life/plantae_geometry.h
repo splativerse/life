@@ -44,6 +44,8 @@ struct FloweringHerb {
 };
 
 // Morphology only. Supply a prototype height in [0.025, 2] metres.
-FloweringHerb floweringHerb(const std::string& lineageId, double referenceHeightM);
+enum class Corolla { Rounded, Rayed, Cupped };
+FloweringHerb floweringHerb(const std::string& lineageId, double referenceHeightM,
+                            Corolla = Corolla::Rounded);
 
 } // namespace life::plantae

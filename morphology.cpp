@@ -44,17 +44,17 @@ void spike(Geometry& g, double x, double z, double top, double bearing, double l
 }
 } // namespace
 
-Geometry tuftGeometry(const std::string& lineageId, bool dense, bool tall) {
+Geometry tuftGeometry(const std::string& lineageId, bool dense, bool tall, bool upright) {
     if (lineageId.empty()) throw std::invalid_argument("A tuft needs a stable lineage ID");
     // Keep revision 1 tufts stable as new forms join the palette.
     const auto key = graph::keyed(graph::keyed(1,"life.tuft"),lineageId);
     // Habit is shared across the four prototypes. Only the fan count
     // changes with density. Leaf inclination is measured from vertical.
-    const double arch = .25+1.45*sample(key,0);
-    const double breadth = .012+.011*sample(key,1);
+    const double arch = upright ? .10+.23*sample(key,0) : .25+1.45*sample(key,0);
+    const double breadth = upright ? .006+.006*sample(key,1) : .012+.011*sample(key,1);
     const double straw = .08+.45*sample(key,2);
     const double tone = sample(key,3);
-    const double spikeShare = .025+.10*sample(key,4);
+    const double spikeShare = upright ? .18+.14*sample(key,4) : .025+.10*sample(key,4);
     const double top = tall ? .80 : .34;
     Geometry g;
     g.colors = {{{float(.13+.15*tone),.285f,float(.052+.044*tone)}},

@@ -69,7 +69,37 @@ int main() {
         CHECK(count>0 && count<200);
     }
     CHECK(names.size()==48);
-    try { surface::palette(pool.lineages.front(),4); }
+    constexpr int trial=surface::habitatMorphologyRevision;
+    std::set<std::string_view> styles;
+    for (const auto& l : pool.lineages) {
+        const auto prior=surface::palette(l);
+        const auto shapes=surface::palette(l,trial,surface::Pieces::Include);
+        CHECK(prior.size()==shapes.size());
+        for (size_t i=0;i<shapes.size();++i) {
+            const auto& shape=shapes[i];
+            if (shape.detail.empty()) continue;
+            styles.insert(shape.detail);
+            const auto mesh=shape.generate(l.id,shape.variant);
+            const auto before=prior[i].generate(l.id,shape.variant);
+            CHECK(mesh.heightM>0 && mesh.radiusM>0 && mesh.heightM==before.heightM);
+            CHECK(mesh.trunkRadiusM==before.trunkRadiusM);
+            if (shape.detail!="flowering-herb") CHECK(mesh.vertices!=before.vertices);
+            if (l.form==Form::Tuft && i+1==shapes.size()) {
+                CHECK(!mesh.pieces.empty() && mesh.radiusM<=.241);
+                for (auto piece : mesh.pieces)
+                    CHECK(piece.count && piece.first+piece.count<=mesh.triangles.size());
+            }
+        }
+        for (unsigned n=0;n<128;++n) {
+            Entity e{std::to_string(n),l.id,{},l.form,l.stratum,1,1,30,.6,true};
+            const auto picked=surface::select(e,trial,surface::Pieces::Include).value();
+            const auto& shape=shapes[surface::floweringDecision(e,trial).value_or(surface::FloweringDecision{}).passes()
+                                        ? shapes.size()-1 : picked.variant];
+            CHECK(picked.modelKey()==shape.modelKey() && picked.generate==shape.generate);
+        }
+    }
+    CHECK(styles.contains("upright-tuft") && styles.size()>=3);
+    try { surface::palette(pool.lineages.front(),5); }
     catch (const std::invalid_argument&) { return 0; }
     return 1;
 }

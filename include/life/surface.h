@@ -7,6 +7,7 @@ namespace life::surface {
 // A surface can add representations of the same lineage without adding
 // species or changing the local population. Empty detail is the base mesh.
 inline constexpr int morphologyRevision = 3;
+inline constexpr int habitatMorphologyRevision = 4;
 enum class Pieces { Omit, Include };
 // Conditional morphology draw for eligible established roots, never a season forecast.
 struct FloweringDecision {

@@ -44,6 +44,7 @@ struct Compiler {
     CompiledPlant& result;
     Geometry& mesh;
     bool oneColorPerTissue = false;
+    Corolla corolla = Corolla::Rounded;
 
     // Fit the 8-bit palette without merging tissues. Average linear tints
     // within 16 brightness bands per tissue.
@@ -184,16 +185,20 @@ struct Compiler {
         constexpr unsigned petals[] = {0xe34749,0xffb51b,0xfff1c8,0xa352bf,0xf45b90};
         const int kind = plant.recipe.seed%5;
         pigment(Tissue::Petal,linear(petals[kind]));
-        for (int i=0; i<5+kind; ++i) {
-            const auto ray = radial(axis,side,b.turn+2*pi*i/(5+kind));
+        const bool rays = corolla==Corolla::Rayed, cup = corolla==Corolla::Cupped;
+        const int count = rays ? 11+kind : cup ? 4+kind%3 : 5+kind;
+        for (int i=0; i<count; ++i) {
+            const auto ray = radial(axis,side,b.turn+2*pi*i/count);
             const auto across = cross(ray,axis);
             Row last{};
             for (int j=0; j<=6; ++j) {
                 const double t = j/6.;
-                const double w = .04 + .44*std::pow(std::sin(pi*std::pow(t,1.5)),.55);
+                const double w = (rays ? .5 : 1.)*(.04 + .44*std::pow(std::sin(pi*std::pow(t,1.5)),.55));
+                const double extension = cup ? t*(1.-.52*t) : t;
+                const double rise = cup ? t*t : rays ? .14*t : .19*t+.3*t*t;
                 const Row row{next(),3};
                 for (int u=-1; u<=1; ++u)
-                    vertex(p + (ray*t + across*(u*w) + axis*(.19*t+.3*t*t+.29*w*std::abs(u)))*b.size);
+                    vertex(p + (ray*extension + across*(u*w) + axis*(rise+.29*w*std::abs(u)))*b.size);
                 if (j) join(last,row,false);
                 last = row;
             }
@@ -246,13 +251,13 @@ CompiledPlant compile(const Snapshot& plant) {
     return result;
 }
 
-FloweringHerb floweringHerb(const std::string& lineageId, double referenceHeightM) {
+FloweringHerb floweringHerb(const std::string& lineageId, double referenceHeightM, Corolla corolla) {
     if (lineageId.empty() || !(referenceHeightM >= .025 && referenceHeightM <= 2))
         throw std::invalid_argument("A flowering herb needs a lineage and a reference height in [0.025, 2] m");
     const auto skeleton = detail::herbSkeleton(lineageId);
     CompiledPlant parts{};
     auto& g = parts.geometry;
-    emit(skeleton,{skeleton,parts,g,true});
+    emit(skeleton,{skeleton,parts,g,true,corolla});
     // Fit the Tuft trial crown envelope without widening narrower plants.
     // Recompute float bounds and transform normals by the inverse transpose.
     const double vertical = referenceHeightM/g.heightM;

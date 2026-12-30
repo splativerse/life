@@ -59,7 +59,7 @@ struct Tree {
 };
 }
 
-Geometry woodyGeometry(const std::string& id,Form form,unsigned variant) {
+Geometry woodyGeometry(const std::string& id,Form form,unsigned variant, bool layered) {
     if (id.empty() || form==Form::Tuft || variant>2) throw std::invalid_argument("Invalid woody prototype");
     const auto growth=exampleGrowthScenario().forms.at(form);
     const bool pole=form==Form::Pole, forked=form==Form::Branching;
@@ -93,7 +93,7 @@ Geometry woodyGeometry(const std::string& id,Form form,unsigned variant) {
     const double length=std::sqrt(2*area/ratio), width=length*ratio;
     const double reach=1-growth.crownLeverRatio;
     const double fullness=.56+.39*draw(seed,5);
-    const double spread=pole ? .68+.20*draw(seed,6) : .55+.38*draw(seed,6);
+    const double spread=layered ? .32+.16*draw(seed,6) : pole ? .68+.20*draw(seed,6) : .55+.38*draw(seed,6);
     const auto start=g.vertices.size();
     for (unsigned tier=0;tier<tiers;++tier) {
         const double base=tier*spiral+.65*draw(key,tier);
@@ -103,12 +103,12 @@ Geometry woodyGeometry(const std::string& id,Form form,unsigned variant) {
             const double angle=base+tau*(arm+.48*draw(limb,1))/arms;
             // Whorled taper, rounded crown or a few diverging leaders.
             const double radius=crown*(.65+.35*draw(limb,2))*
-                (pole ? 1.-spread*t : std::sqrt(1.-fullness*std::pow(2*t-1,2)));
+                (layered ? .84+.16*std::sin(t*std::numbers::pi) : pole ? 1.-spread*t : std::sqrt(1.-fullness*std::pow(2*t-1,2)));
             // Pole forms keep a high load centre. Longer downward
             // branches carry a few light sprays below the main crown.
             const double fall=pole ? (.12+.10*draw(seed,7))*std::pow(1-t,2.) : 0.;
             const double height=h*(growth.crownLeverRatio+(2*t-1)*reach*spread-fall);
-            const double rise=pole ? .012 : forked ? .16 : .084;
+            const double rise=layered ? .028 : pole ? .012 : forked ? .16 : .084;
             const Vec foot=up*(height-h*rise*(.75+.55*draw(limb,3)));
             const Vec elbow=radial(angle)*(.48*radius)+up*(height-.45*h*rise);
             const double r=stem*(.23-.14*t);
