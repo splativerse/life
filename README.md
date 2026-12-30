@@ -223,6 +223,13 @@ six canopy plants and thirteen ground clumps.
 auto roots = life::place(report, "garden/grid-16m/4/-5", 16., 6, 13);
 ```
 
+Use `basalRadiusM(form, heightM)` for the local disk that an established
+plant reserves against other occupants. Basal contact revision 1 reserves
+4 cm for each tuft or shoot and 1.42 times the example growth scenario's
+stem radius for woody forms. Use resolved height in metres before visual
+scaling. These are illustrative clearances. Crown cover, competition
+between roots and the dimensions of individual mesh variants are separate.
+
 Each root refers to `report.shapes[root.shape]`. The index is valid for
 that report only. `eastM` and `northM` are offsets along the two local
 patch axes in metres from the cell centre. Each lies in [−8, 8) here.

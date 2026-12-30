@@ -58,6 +58,15 @@ static void checkRootContact() {
 
 int main() try {
     checkRootContact();
+    CHECK(basalContactRevision==1);
+    CHECK(basalRadiusM(Form::Tuft,.03)==.04 && basalRadiusM(Form::Tuft,1.)==.04);
+    CHECK(std::abs(basalRadiusM(Form::Pole,10.)-.142)<1e-12);
+    CHECK(std::abs(basalRadiusM(Form::Compact,20.)-.5112)<1e-12);
+    CHECK(std::abs(basalRadiusM(Form::Branching,10.)-.1704)<1e-12);
+    for (double height : {0.,-1.,std::numeric_limits<double>::quiet_NaN()}) {
+        try { basalRadiusM(Form::Tuft,height); CHECK(false); }
+        catch (const std::invalid_argument&) {}
+    }
     GrowthReport g{4.,{
         {"garden/a",Form::Pole,Stratum::Canopy,.35,10.,.4,{}},
         {"garden/b",Form::Compact,Stratum::Canopy,.35,3.,.6,{}},

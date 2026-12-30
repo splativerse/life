@@ -13,6 +13,16 @@
 #include <unordered_set>
 
 namespace life {
+
+double basalRadiusM(Form form, double heightM) {
+    if (!std::isfinite(heightM) || heightM<=0)
+        throw std::invalid_argument("Invalid established plant height");
+    if (form==Form::Tuft) return .04; // includes secondary shoots
+    static const auto growth=exampleGrowthScenario();
+    // Reserve a flared base around the load-bearing section.
+    return 1.42*growth.forms.at(form).stemRadiusRatio*heightM;
+}
+
 namespace {
 constexpr int candidatesPerLayer = 256;
 constexpr double tuftRadiusM = .25; // each proxy represents a small clump

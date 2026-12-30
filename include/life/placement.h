@@ -23,6 +23,12 @@ std::vector<Placement> place(const GrowthReport& growth, const std::string& cell
                              double widthM, int canopyLimit, int groundLimit,
                              int revision = placementRevision);
 
+// Ground disk reserved by an established plant against other occupants.
+// Revision 1 uses the illustrative growth scenario. Independent of crown
+// cover, establishment spacing, the visual palette and delivery limits.
+inline constexpr int basalContactRevision = 1;
+double basalRadiusM(Form form, double heightM);
+
 // Optional screen for a primary tuft or shoot. Sample the local area
 // fraction of penetrable fine soil at that candidate's own position.
 inline constexpr int tuftEstablishmentRevision = 1;
