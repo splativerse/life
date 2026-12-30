@@ -345,6 +345,27 @@ The [placement checks](tests/placement.cpp) cover density, reordering,
 tuft establishment, contact across rotated cells, crowding and
 independent limits on the two layers.
 
+## Replay two plant decisions
+
+Call `life::tuftDecision(fineFraction, candidateId)` from
+[placement.h](include/life/placement.h) for the fine-soil test. It returns
+a probability in [0,1] and a stable draw in [0,1). The current linear
+ramp begins at 0.18 and saturates at 0.50. `passes()` is the same strict
+comparison used by `establishTuft`. A passing draw can still lose space
+to a neighbouring stem.
+
+For a surviving root, `life::surface::floweringDecision(entity, revision)`
+in [surface.h](include/life/surface.h) returns a draw and threshold in
+64 bins. Revision 3 considers primary ground tufts 0.15 to 1.6 metres
+tall inclusive. Ineligible forms, shoots and the revision 2 palette
+have no such decision. The lineage sets the threshold. The root ID
+selects the draw within that lineage. The decision concerns morphology
+only. It makes no claim about flowering season.
+
+Both queries use the same rules as generation and leave the population
+unchanged. Run `ctest --test-dir build -R 'placement|surface'` to check
+the threshold boundaries and the seeded 5158/p3 flower.
+
 ## Inspect an established population
 
 Use [entity.h](include/life/entity.h) in `life_community` after determining

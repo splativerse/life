@@ -26,6 +26,11 @@ std::vector<Placement> place(const GrowthReport& growth, const std::string& cell
 // Optional screen for a primary tuft or shoot. Sample the local area
 // fraction of penetrable fine soil at that candidate's own position.
 inline constexpr int tuftEstablishmentRevision = 1;
+struct TuftDecision {
+    double probability, draw;
+    bool passes() const { return draw < probability; }
+};
+TuftDecision tuftDecision(double fineFraction, const std::string& candidateId);
 bool establishTuft(double fineFraction, const std::string& candidateId);
 
 // Supply established primary roots in one metric frame, including neighbours

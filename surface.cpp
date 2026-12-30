@@ -30,15 +30,16 @@ Shape herb(const std::string& id, Pieces pieces) {
     return {{id,0,generate,true,.6f},"flowering-herb"};
 }
 
+} // namespace
+
 // An illustrative habit at supported stature, independent of camera,
 // neighbours and visit order. It makes no inference about flowering date.
-bool floweringHabit(const Entity& e) {
-    if (e.form!=Form::Tuft || e.stratum!=Stratum::Ground || !e.parentId.empty() ||
-        e.id.empty() || !(e.heightM>=.15 && e.heightM<=1.6)) return false;
+std::optional<FloweringDecision> floweringDecision(const Entity& e, int revision) {
+    if (!flowers(revision) || e.form!=Form::Tuft || e.stratum!=Stratum::Ground || !e.parentId.empty() ||
+        e.id.empty() || !(e.heightM>=.15 && e.heightM<=1.6)) return std::nullopt;
     const auto lineage = graph::keyed(graph::keyed(1,"life.flowering-habit"),e.lineageId);
     // Vary the fraction between lineages. Keep the ordinary form dominant.
-    return graph::keyed(lineage,e.id)%64 < 2 + lineage%7;
-}
+    return FloweringDecision{unsigned(graph::keyed(lineage,e.id)%FloweringDecision::bins), unsigned(2 + lineage%7)};
 }
 
 std::vector<Shape> palette(const Lineage& l,int revision,Pieces pieces) {
@@ -50,7 +51,7 @@ std::vector<Shape> palette(const Lineage& l,int revision,Pieces pieces) {
 }
 
 std::optional<Shape> select(const Entity& e,int revision,Pieces pieces) {
-    if (flowers(revision) && floweringHabit(e)) return herb(e.lineageId,pieces);
+    if (auto habit=floweringDecision(e,revision); habit && habit->passes()) return herb(e.lineageId,pieces);
     if (auto p=prototypeOf(e)) return Shape{*p,{}};
     return std::nullopt;
 }

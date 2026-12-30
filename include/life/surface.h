@@ -8,6 +8,14 @@ namespace life::surface {
 // species or changing the local population. Empty detail is the base mesh.
 inline constexpr int morphologyRevision = 3;
 enum class Pieces { Omit, Include };
+// Conditional morphology draw for eligible established roots, never a season forecast.
+struct FloweringDecision {
+    unsigned draw, threshold;
+    static constexpr unsigned bins = 64;
+    bool passes() const { return draw < threshold; }
+};
+std::optional<FloweringDecision> floweringDecision(const Entity&, int revision = morphologyRevision);
+
 struct Shape : Prototype {
     std::string_view detail;
     std::string modelKey() const {

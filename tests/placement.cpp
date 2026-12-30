@@ -239,6 +239,10 @@ int main() try {
         CHECK(!establishTuft(0,id) && !establishTuft(.18,id));
         CHECK(establishTuft(.5,id) && establishTuft(1,id));
         const bool mid = establishTuft(.34,id);
+        const auto test = tuftDecision(.34,id);
+        CHECK(test.passes()==mid && std::abs(test.probability-.5)<1e-12);
+        CHECK(test.draw==tuftDecision(0.,id).draw && test.draw==tuftDecision(1.,id).draw);
+        CHECK(tuftDecision(0.,id).probability==0 && tuftDecision(1.,id).probability==1);
         CHECK(!establishTuft(.26,id) || mid);
         CHECK(!mid || establishTuft(.42,id));
         CHECK(establishTuft(.34,id) == mid);

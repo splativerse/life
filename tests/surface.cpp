@@ -29,6 +29,13 @@ void checkPieces(const Lineage& l, const surface::Shape& plain, const Entity& e)
 }
 
 int main() {
+    Entity known{"growth-1-3516140522879324627","life-1-17249563759969894636-5","",
+                 Form::Tuft,Stratum::Ground,0,0,0,.721,false};
+    const auto decision=surface::floweringDecision(known).value();
+    CHECK(decision.draw==7 && decision.threshold==8 && decision.passes());
+    CHECK(!surface::floweringDecision(known,2));
+    known.parentId="other";
+    CHECK(!surface::floweringDecision(known));
     const auto pool=Pool::generate("habitat","1",42);
     std::set<std::pair<std::string,unsigned>> names;
     for (const auto& l : pool.lineages) {
