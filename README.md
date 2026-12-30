@@ -223,6 +223,14 @@ six canopy plants and thirteen ground clumps.
 auto roots = life::place(report, "garden/grid-16m/4/-5", 16., 6, 13);
 ```
 
+For a habitat-dependent bound, pass `habitatPlacementRevision` (4)
+after the two limits and optionally a pointer to `CanopyDemand`. The
+report separates canopy cover, expected stem count from crown sizes,
+the local limit and admitted roots. Cross-cell competition still follows.
+The example capacity is twelve stems per 256 m² at full cover. The cell
+key rounds fractional capacity consistently across visits. A lower
+caller limit can only shorten the prefix. Revision 3 remains the default.
+
 Use `basalRadiusM(form, heightM)` for the local disk that an established
 plant reserves against other occupants. Basal contact revision 1 reserves
 4 cm for each tuft or shoot and 1.42 times the example growth scenario's
@@ -447,6 +455,14 @@ after placement. Revision 2 keeps the original tuft geometry and adds
 three woody forms. The generated pool has 24 tuft and 18 woody prototypes.
 
 ### Streamed vegetation
+
+Surface revision `surface::habitatMorphologyRevision` (4) keeps the
+same palette size as revision 3. Each lineage inherits its choice of
+arch or upright grass, ordinary or layered branching crowns, and rounded,
+rayed or cupped petals. The plant's existing supported height and habit
+draw still determine whether it can flower. Use the same surface revision
+for `palette` and `select`. The model key carries the selected style.
+The underlying species and population keys are independent of that choice.
 
 Link `life_surface` and include [life/surface.h](include/life/surface.h)
 for the extended palette. A consumer can enumerate
