@@ -76,6 +76,19 @@ int main() try {
     const std::string cell = "garden/16/4/-5";
     const auto roots = place(g,cell,16,6,13);
     CHECK(roots.size()==19);
+    CanopyDemand dense, openDemand, limited;
+    const auto fullStand = place(g,cell,16,12,13,habitatPlacementRevision,&dense);
+    CHECK(dense.limit>=8 && dense.limit<=9 && dense.admitted==dense.limit && dense.expected>12);
+    auto opening = g;
+    opening.shapes[0].fraction = opening.shapes[1].fraction = .025;
+    place(opening,cell,16,12,13,habitatPlacementRevision,&openDemand);
+    CHECK(openDemand.limit<=1 && openDemand.expected>1 && openDemand.admitted<=openDemand.limit);
+    const auto subset = place(g,cell,16,3,0,habitatPlacementRevision,&limited);
+    CHECK(limited.cover==dense.cover && limited.limit==3 && limited.admitted==3);
+    for (const auto& r : subset)
+        CHECK(std::any_of(fullStand.begin(),fullStand.end(),[&](const auto& e){ return same(r,e); }));
+    for (const auto& r : roots)
+        CHECK(std::any_of(fullStand.begin(),fullStand.end(),[&](const auto& e){ return same(r,e); }));
     std::set<std::string> ids;
     for (const auto& r : roots) {
         CHECK(r.shape<g.shapes.size() && ids.insert(r.id).second);

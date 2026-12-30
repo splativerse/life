@@ -18,10 +18,17 @@ struct Placement {
 // Revision 3 sizes woody candidates by mean projected area. Revision 2
 // used the mature crown. Both retain revision 1 keys.
 inline constexpr int placementRevision = 3;
+// Revision 4 reserves growing space in proportion to local canopy cover.
+// These are placement assumptions, independent of the visual palette.
+inline constexpr int habitatPlacementRevision = 4;
+struct CanopyDemand {
+    double cover = 0, expected = 0;
+    int limit = 0, admitted = 0;
+};
 inline constexpr double stemGapM = .10;
 std::vector<Placement> place(const GrowthReport& growth, const std::string& cellId,
                              double widthM, int canopyLimit, int groundLimit,
-                             int revision = placementRevision);
+                             int revision = placementRevision, CanopyDemand* demand = nullptr);
 
 // Ground disk reserved by an established plant against other occupants.
 // Revision 1 uses the illustrative growth scenario. Independent of crown

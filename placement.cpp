@@ -43,8 +43,8 @@ struct Stream {
 } // namespace
 
 std::vector<Placement> place(const GrowthReport& growth, const std::string& cellId,
-                             double widthM, int canopyLimit, int groundLimit, int revision) {
-    if (revision != 2 && revision != placementRevision)
+                             double widthM, int canopyLimit, int groundLimit, int revision, CanopyDemand* demand) {
+    if (revision != 2 && revision != placementRevision && revision != habitatPlacementRevision)
         throw std::invalid_argument("Unsupported placement revision");
     const auto& count = growth.viable.value;
     if (growth.viable.status != graph::Status::Available || !count.is() || count.isText ||
@@ -66,6 +66,8 @@ std::vector<Placement> place(const GrowthReport& growth, const std::string& cell
         return s.form == Form::Tuft ? std::max(tuftRadiusM,s.crownRadiusM)
                                     : s.crownRadiusM * (revision == 2 ? 1. : std::sqrt(s.meanAreaRatio));
     };
+    CanopyDemand census;
+    std::vector<std::pair<double,double>> crowns;
     double smallest = widthM;
     for (const auto& s : growth.shapes)
         if (s.stratum == Stratum::Canopy) smallest = std::min(smallest,radiusOf(s));
@@ -83,10 +85,28 @@ std::vector<Placement> place(const GrowthReport& growth, const std::string& cell
         // by projected cover so a thin crown cannot monopolize the cap.
         // The smallest crown keeps its prior priority relative to ground.
         const bool canopy = s.stratum == Stratum::Canopy;
+        if (canopy && (demand || revision == habitatPlacementRevision))
+            crowns.emplace_back(s.fraction, expected);
         const double scale = canopy ? smallest / radius : 1.;
         Stream stream{i,lineage,expected,scale*scale};
         if (stream.draw() < expected) streams[canopy ? 0 : 1].push(stream);
     }
+    // Sum in canonical order even if a provider reorders its lineages.
+    std::sort(crowns.begin(), crowns.end());
+    for (const auto& [fraction, count] : crowns) {
+        census.cover += fraction;
+        census.expected += count;
+    }
+    if (revision == habitatPlacementRevision) {
+        // Small crowns can imply hundreds of stems. Include the space needed
+        // below and between adult crowns. Round once on the owning cell, so
+        // neither the caller's prefix nor the camera can shift the draw.
+        constexpr double growingAreaM2 = 256. / 12.; // 12 mature stems per 16 m square at full cover
+        const double capacity = std::min(1.,census.cover) * widthM * widthM / growingAreaM2;
+        const double draw = unit(graph::keyed(cell,"life.canopy-space/1"));
+        left[0] = int(std::min(double(canopyLimit),std::floor(capacity + draw)));
+    }
+    census.limit = left[0];
     // The collision set includes accepted roots beyond the caller's caps.
     // Dropping detail in one layer must never move or reveal a different
     // stem in another. Stop once both requested prefixes are complete.
@@ -118,6 +138,8 @@ std::vector<Placement> place(const GrowthReport& growth, const std::string& cell
         --left[layer];
         out.push_back({"growth-1-" + std::to_string(key),current.shape,east,north,360*unit(graph::mixed(key+3))});
     }
+    census.admitted = census.limit - left[0];
+    if (demand) *demand = census;
     return out;
 }
 
